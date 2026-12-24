@@ -1,0 +1,9 @@
+name: kit-meter
+version: 1.0.0
+description: "Writes how many tokens each conversation uses, and the summary when Hermes compacts it, for the desk to show. Changes nothing."
+author: "backroom-crew"
+provides_hooks:
+  - pre_api_request
+  - post_api_request
+  - post_auxiliary_call
+  - post_compaction

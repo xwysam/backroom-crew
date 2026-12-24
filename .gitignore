@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+/build/
+/dist/
+/home/
+/workspace/
+/engine/
+/tests/out/
+.env
+.env.*
+*.log
