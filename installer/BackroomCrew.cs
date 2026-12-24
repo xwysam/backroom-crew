@@ -1,7 +1,7 @@
 // Backroom Crew: one window that installs everything for this user only, then starts and stops the desk.
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.Globalization; using System.IO; using System.IO.Compression;
 using System.Linq; using System.Net; using System.Reflection; using System.Text; using System.Text.RegularExpressions; using System.Threading; using System.Web.Script.Serialization; using System.Windows.Forms;
-[assembly: AssemblyTitle("Backroom Crew")] [assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyTitle("Backroom Crew")] [assembly: AssemblyVersion("0.2.0.0")]
 class App : Form {
   static string Env(string k, string d) { var v = Environment.GetEnvironmentVariable(k); return string.IsNullOrEmpty(v) ? d : v; }
   static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

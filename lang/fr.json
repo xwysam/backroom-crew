@@ -245,5 +245,24 @@
  "i_other": "Un autre bureau est déjà ouvert. Fermez-le, puis réessayez.",
  "i_nostart": "Le bureau n’a pas démarré.",
  "i_quit": "L’installation n’est pas finie. L’arrêter ?",
- "i_open": "Backroom Crew est déjà ouvert. Regardez la barre des tâches."
+ "i_open": "Backroom Crew est déjà ouvert. Regardez la barre des tâches.",
+ "t_delegate_task": [
+  "répartit le travail",
+  "L’équipe a rendu son travail"
+ ],
+ "t_computer_use": [
+  "utilise l’écran",
+  "A utilisé l’écran"
+ ],
+ "mate": "Équipier {0}",
+ "n_crew": "travaille avec {0} équipiers",
+ "mate_ok": "Rendu",
+ "mate_bad": "N’a pas terminé",
+ "yes_all": "Autoriser ce type jusqu’à la fermeture de l’application",
+ "w_screen": "Il veut utiliser votre souris ou votre clavier",
+ "g5screen": "L’autoriser à utiliser la souris et le clavier (expérimental)",
+ "g5screen_s": "Désactivé par défaut. Il pourra voir vos fenêtres, cliquer et écrire dans vos programmes. Il demande avant. Télécharge un composant de plus.",
+ "scr_wait": "Téléchargement du composant. Cela peut prendre quelques minutes…",
+ "scr_ok": "Prêt. Il demandera avant de cliquer ou d’écrire.",
+ "scr_fail": "Le composant n’a pas pu être installé. Tout le reste fonctionne. Vous pouvez réessayer."
 }

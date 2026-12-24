@@ -245,5 +245,24 @@
  "i_other": "Ein anderer Arbeitsplatz ist schon offen. Schließe ihn und versuch es noch einmal.",
  "i_nostart": "Der Arbeitsplatz ist nicht gestartet.",
  "i_quit": "Die Installation ist noch nicht fertig. Abbrechen?",
- "i_open": "Backroom Crew ist schon offen. Schau in die Taskleiste."
+ "i_open": "Backroom Crew ist schon offen. Schau in die Taskleiste.",
+ "t_delegate_task": [
+  "verteilt die Arbeit",
+  "Das Team hat seine Arbeit abgegeben"
+ ],
+ "t_computer_use": [
+  "benutzt den Bildschirm",
+  "Bildschirm benutzt"
+ ],
+ "mate": "Teammitglied {0}",
+ "n_crew": "arbeitet mit {0} Teammitgliedern",
+ "mate_ok": "Abgegeben",
+ "mate_bad": "Nicht fertig geworden",
+ "yes_all": "Diese Art erlauben, bis die App geschlossen wird",
+ "w_screen": "Maus oder Tastatur sollen benutzt werden",
+ "g5screen": "Maus und Tastatur benutzen lassen (experimentell)",
+ "g5screen_s": "Aus, bis du es einschaltest. Danach sind deine Fenster sichtbar, und in deinen Programmen kann geklickt und getippt werden. Vorher wirst du gefragt. Lädt einen weiteren Bestandteil herunter.",
+ "scr_wait": "Der Bestandteil wird geladen. Das kann ein paar Minuten dauern…",
+ "scr_ok": "Bereit. Vor jedem Klicken oder Tippen wirst du gefragt.",
+ "scr_fail": "Der Bestandteil konnte nicht installiert werden. Alles andere funktioniert. Du kannst es erneut versuchen."
 }

@@ -1,0 +1,6 @@
+name: Idea / 想法
+description: What would make the crew more useful? 你希望伙计还能做什么？
+body:
+  - type: textarea
+    attributes: { label: "What would you like it to do? / 你想让它做什么？" }
+    validations: { required: true }

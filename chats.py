@@ -41,6 +41,9 @@ def meter(c):
             total+=m["total"]; now=m["context"] or now; new+=[s for s in m["sums"] if s["after"] and s["id"] not in d["sums"]]
             if m.get("next") and m["next"] not in d["sids"]: d["sids"].append(m["next"])
             i+=1
+        for k in d.get("kids",[]):   # teammates
+            try: total+=json.loads((METER/(k+".json")).read_text(encoding="utf-8"))["total"]
+            except (OSError,ValueError): pass
         for s in new: (D/f"{c}.{s['id']}.md").write_text(s["text"],encoding="utf-8"); d["sums"].append(s["id"])
         changed=bool(new) or (now,total)!=(d.get("context"),d.get("total")); d.update(context=now,total=total)
         if changed: save()
@@ -49,7 +52,9 @@ def summary(c,s):
     with L: return (D/f"{c}.{s}.md").read_text(encoding="utf-8") if c in idx and s in idx[c]["sums"] else None
 def drop(c):
     with L:
-        for s in idx.pop(c)["sids"]: (METER/(s+".json")).unlink(missing_ok=True)
+        d=idx.pop(c)
+        for s in d["sids"]+d.get("kids",[]):
+            for x in(".json",".now"): (METER/(s+x)).unlink(missing_ok=True)
         for f in D.glob(c+".*"): f.unlink(missing_ok=True)
         mem.pop(c,None); SCRUB.touch(); save()
 def scrub():
@@ -69,6 +74,12 @@ def scrub():
             finally: b.close()
         SCRUB.unlink(); return True
     except sqlite3.Error as x: print("scrub later:",x,flush=True); return False
+def kid(c,sid):
+    with L:
+        if c in idx and sid and sid not in idx[c].setdefault("kids",[]): idx[c]["kids"].append(sid); save()
+def now(sid):
+    try: return json.loads((METER/(sid+".now")).read_text(encoding="utf-8"))
+    except (OSError,ValueError): return None
 def view():
     with L: return [dict(id=c,title=d["title"],t=d["t"],context=d.get("context",0),total=d.get("total",0),sums=len(d["sums"])) for c,d in sorted(idx.items(),key=lambda x:-x[1]["t"])]
 def load(old_name):

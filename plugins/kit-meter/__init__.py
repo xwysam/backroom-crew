@@ -44,5 +44,37 @@ def compacted(session_id="", old_session_id="", kind="", **_):
         pending[session_id] = dict(context=_load(old_session_id or session_id)["context"])
         if old_session_id and old_session_id != session_id: d = _load(old_session_id); d["next"] = session_id; _save(old_session_id, d)
 
+waits = False
+def doing(session_id="", tool_name="", args=None, **_):   # what each teammate is doing now
+    try:
+        a = args if isinstance(args, dict) else {}; f = _file(session_id).with_suffix(".now"); f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(dict(tool=tool_name, what=str(a.get("path") or a.get("query") or a.get("pattern") or a.get("url") or "")[:200]), ensure_ascii=False), encoding="utf-8")
+    except Exception: pass   # never hold up a tool
+    if tool_name == "delegate_task" and not waits: return {"action": "block", "message": "Teammates are not available in this version. Do the work yourself."}
+
+kids = set()
+def crew(**d):   # one line per event; the desk reads them
+    f = _file("x").with_name("crew.jsonl"); f.parent.mkdir(parents=True, exist_ok=True)
+    with L, f.open("a", encoding="utf-8") as o: o.write(json.dumps(d, ensure_ascii=False) + "\n")
+def mate_start(child_session_id="", child_goal="", **_): kids.add(child_session_id); crew(**{"is": "start"}, sid=str(child_session_id), goal=str(child_goal or ""))
+def mate_end(session_id="", completed=True, interrupted=False, **_):
+    if session_id in kids: kids.discard(session_id); crew(**{"is": "end"}, sid=session_id, ok=bool(completed) and not interrupted)
+def mate_stop(child_session_id="", child_summary="", child_status="", **_): crew(**{"is": "stop"}, sid=str(child_session_id), ok=child_status == "completed", said=str(child_summary or ""))
+
+def wait_for_teammates():
+    """Hermes normally lets teammates finish in the background after the lead has answered. The desk shows one task from start to end, so the lead waits."""
+    global waits
+    from contextvars import ContextVar
+    from importlib import import_module as load
+    for config, tool in (("agent.subagents.config", "tools.delegate_task_tool"), ("tools.delegate_tool_config", "tools.delegate_tool")):   # newer and older Hermes
+        try:
+            c, t = load(config), load(tool); c._GATEWAY_DELEGATION_INLINE, t.session_joins_delegation   # both must exist
+            c._GATEWAY_DELEGATION_INLINE = ContextVar("kit_delegation_inline", default=True)   # what the lead is told about delegate_task
+            t.session_joins_delegation = lambda agent: True   # what really happens
+            waits = True; return
+        except (ImportError, AttributeError): pass
+    print("kit-meter: this Hermes version cannot make the lead wait, so teammates are off", flush=True)
+
 def register(ctx):
-    for name, f in (("pre_api_request", before_call), ("post_api_request", after_call), ("post_auxiliary_call", after_helper_call), ("post_compaction", compacted)): ctx.register_hook(name, f)
+    wait_for_teammates(); ctx.register_hook("pre_tool_call", doing)
+    for name, f in (("subagent_start", mate_start), ("on_session_end", mate_end), ("subagent_stop", mate_stop), ("pre_api_request", before_call), ("post_api_request", after_call), ("post_auxiliary_call", after_helper_call), ("post_compaction", compacted)): ctx.register_hook(name, f)

@@ -25,7 +25,7 @@ button,textarea,input{font:inherit;color:inherit}button{cursor:pointer;border:0;
 h1{margin:0;font-size:clamp(25px,4.6vw,40px);line-height:1.25;font-weight:700;overflow-wrap:anywhere}
 #sub{margin:6px 0 0;font-size:16px;overflow-wrap:anywhere}
 #ask pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff8;margin:12px 0;padding:10px 14px;border-radius:6px;font:15px/1.5 Consolas,monospace;max-height:26vh;overflow:auto}
-#ask button{background:#2b2200;color:#fff;margin-right:10px}#ask button+button{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px #2b2200}
+#ask button{background:#2b2200;color:#fff;margin:0 10px 6px 0}#ask button+button{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px #2b2200}
 .ctl{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:12px}.ctl button{box-shadow:inset 0 0 0 1.5px currentColor}
 main{flex:1;padding-top:22px;padding-bottom:26px}
 #flow{list-style:none;margin:0;padding:0}#flow li{display:grid;grid-template-columns:58px 1fr;gap:12px;padding:5px 0}
@@ -34,7 +34,8 @@ time{color:var(--soft);font-size:14px;line-height:28px;font-variant-numeric:tabu
 .task{margin-top:22px;border-top:2px solid var(--ink);padding-top:16px!important}.task .b{font-size:20px;font-weight:700}
 .do .b{color:var(--soft)}.do.busy .b{color:var(--work);font-weight:700}.bad .b,.end.no .b{color:#a83c10}
 .me .b{background:var(--me);border-radius:4px 14px 14px 14px;padding:8px 14px;justify-self:start}
-.ask .b{background:#fff0b5;padding:8px 14px;border-radius:6px}.end .b{font-weight:700}.end.yes .b{color:#24693a}
+.ask .b{background:#fff0b5;padding:8px 14px;border-radius:6px}.mate .b{background:var(--sheet);border-radius:8px;padding:10px 14px 10px 58px;position:relative;min-height:56px}.mate i{position:absolute;left:12px;top:10px;width:34px;height:34px;border-radius:17px;background:var(--ask);color:#2b2200;font-style:normal;font-weight:700;display:grid;place-items:center}.mate b{display:block;font-size:15px}.mate em{display:block;font-style:normal;color:var(--soft);font-size:15px}.mate.busy em{color:var(--work);font-weight:700}.mate:not(.busy):not(.bad) i{background:#bfe0c4}.mate.bad i{background:var(--warn);color:#fff}.mate.bad .b{color:var(--ink)}
+.end .b{font-weight:700}.end.yes .b{color:#24693a}
 .b a{color:var(--work);font-weight:700;margin-left:10px}details{font-size:15px}summary{cursor:pointer;color:var(--soft);padding:4px 0}
 details pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;font:14px/1.5 Consolas,monospace;color:var(--ink)}
 #empty{font-size:20px;max-width:26em}
@@ -49,7 +50,7 @@ form button{background:var(--ink);color:#fff;min-height:52px;white-space:nowrap}
 :lang(ja){font-family:"Yu Gothic UI","Hiragino Sans",sans-serif}:lang(ko){font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}:lang(zh-TW){font-family:"Microsoft JhengHei UI","PingFang TC",sans-serif}
 </style>
 <aside id="side"><button id="new"></button><ul id="chats"></ul></aside><button id="shade" tabindex="-1" aria-hidden="true"></button><div id="col"><header id="band"><div class="wrap"><h1 id="h" aria-live="polite"></h1><p id="sub"></p>
-<div id="ask" hidden><pre id="what"></pre><button id="yes"></button><button id="no"></button></div>
+<div id="ask" hidden><pre id="what"></pre><button id="yes"></button><button id="all" hidden></button><button id="no"></button></div>
 <div class="ctl"><button id="menu" aria-controls="side"></button><button id="goto" hidden></button><button id="stop" hidden></button><button id="pause"></button><button id="set"></button></div></div></header>
 <main class="wrap"><p id="empty" hidden></p><ol id="flow"></ol><details id="log"><summary></summary><pre></pre></details></main>
 <footer><div class="wrap"><p id="err" role="alert" hidden></p><button id="use" type="button" hidden><i></i><span></span><u></u></button><div id="long" hidden><span></span><button type="button"></button></div><ul id="q"></ul><form id="f"><textarea id="t"></textarea><button id="go"></button><button id="alt" type="button" hidden></button></form></div></footer></div><dialog id="info"></dialog><dialog id="sm"><p></p><div tabindex="0"></div><button></button></dialog><dialog id="del"><p></p><p></p><button id="dn"></button><button id="dy"></button></dialog>
@@ -60,6 +61,7 @@ const busy=()=>['working','ask','stopping'].includes(s.state);
 async function send(p,d={}){$('err').hidden=true;try{const r=await fetch(p,{method:'POST',headers:{'X-Kit':'1'},body:JSON.stringify(d)}),j=await r.json();if(j.error)throw j.error;return j}catch(e){$('err').textContent=typeof e=='string'?e:L.lost;$('err').hidden=false;return false}}
 function item(i){if(i.c&&i.c!=chat)return;const near=innerHeight+scrollY>document.body.scrollHeight-160,li=el('li',i.kind+(i.busy?' busy':'')+(i.bad?' bad':'')+(i.kind=='end'?(i.ok?' yes':' no'):''));
  li.append(el('time','',new Date(i.t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})));const b=el('div','b',(i.kind=='me'?L.you_said:'')+i.text);li.append(b);
+ if(i.kind=='mate')b.replaceChildren(el('i','',i.n),el('b','',f('mate',i.n)),i.text,el('em','',i.now));
  if(i.file){const a=el('a','',L.open);a.href='/file/'+encodeURIComponent(i.file);a.target='_blank';b.append(a)}
  if(i.sum){const a=el('button','',L.sum_open);a.onclick=()=>summary(i.sum);b.append(a)}
  if(i.kind=='ask'){b.append(el('div','',i.answer||(i.old?L.ask_old:L.ask_above)))}
@@ -69,7 +71,7 @@ const dur=x=>{x=Math.max(0,Math.floor(x));return x<60?x+' '+L.sec:Math.floor(x/6
 function head(){if(!live||!s.agent)return;const n=s.agent.name,now=Date.now()/1000+off,k=s.stuck?'stuck':s.state;$('band').dataset.s=k;
  $('h').textContent=k=='working'?f('h_working',n,s.now):f('h_'+k,n);
  $('sub').textContent=k=='stuck'?f('s_stuck',dur(now-s.last)):k=='ask'?(s.ask&&s.ask.why?f('s_why',s.ask.why):L.s_what):busy()?f('s_busy',dur(now-s.start),s.steps,s.task):s.paused?L.s_paused:k=='idle'?f('s_job',s.agent.job):f('s_last',s.task)}
-function state(x){s=x;off=x.time-Date.now()/1000;$('ask').hidden=s.state!='ask';$('what').textContent=s.ask?s.ask.what:'';$('stop').hidden=!['working','ask'].includes(s.state);
+function state(x){s=x;off=x.time-Date.now()/1000;$('ask').hidden=s.state!='ask';$('what').textContent=s.ask?s.ask.what:'';$('all').hidden=!(s.ask&&s.ask.more);$('stop').hidden=!['working','ask'].includes(s.state);
  $('pause').textContent=s.paused?L.resume:L.pause;const b=s.state=='working'&&s.chat==chat;$('goto').hidden=!busy()||s.chat==chat;$('go').textContent=b?L.steer:L.send;$('alt').hidden=!b;$('t').placeholder=b?L.ph_busy:chat?L.ph_more:L.ph;
  $('q').replaceChildren(...s.waiting.map((w,i)=>{const l=el('li','',L.queued+w.text),c=el('button','',L.remove);c.onclick=()=>send('/unqueue',{i});l.append(c);return l}));side();head()}
 async function go(p){const r=await send(p,{text:$('t').value,chat});if(!r)return;$('t').value='';if(r.chat&&r.chat!=chat)open_(r.chat)}
@@ -95,9 +97,9 @@ function open_(id){drawer(false);naming='';if(E)E.close();history.replaceState(n
  E.addEventListener('item',e=>item(JSON.parse(e.data)));E.addEventListener('chats',e=>{list=JSON.parse(e.data);if(chat&&!list.some(c=>c.id==chat))return open_('');side()});E.addEventListener('state',e=>state(JSON.parse(e.data)));E.onerror=()=>{live=false;$('band').dataset.s='stuck';$('h').textContent=L.h_lost;$('sub').textContent=L.s_lost}}
 $('use').onclick=info;$('sm').lastChild.onclick=()=>$('sm').close();$('new').onclick=()=>{open_('');$('t').focus()};$('long').lastChild.onclick=$('new').onclick;$('menu').onclick=()=>drawer(true);$('shade').onclick=()=>drawer(false);$('goto').onclick=()=>open_(s.chat);$('dn').onclick=()=>$('del').close();addEventListener('keydown',e=>{if(e.key=='Escape')drawer(false)});$('alt').onclick=()=>go('/task');
 $('t').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('f').requestSubmit()}};
-$('stop').onclick=()=>send('/stop');$('pause').onclick=()=>send('/pause');$('yes').onclick=()=>send('/answer',{yes:true});$('no').onclick=()=>send('/answer',{yes:false});
+$('stop').onclick=()=>send('/stop');$('pause').onclick=()=>send('/pause');$('yes').onclick=()=>send('/answer',{yes:true});$('all').onclick=()=>send('/answer',{yes:true,all:true});$('no').onclick=()=>send('/answer',{yes:false});
 $('log').ontoggle=async()=>{if($('log').open)$('log').querySelector('pre').textContent=await(await fetch('/raw')).text()||L.no_raw};
-(async()=>{L=await(await fetch('/words')).json();document.title=L.title;document.documentElement.lang=L._code;for(const[i,k]of Object.entries({h:'connecting',yes:'yes',no:'no',stop:'task_stop',set:'settings',alt:'queue',new:'c_new',menu:'c_list',goto:'c_goto',dn:'c_keep',dy:'c_delete'}))$(i).textContent=L[k];$('log').firstElementChild.textContent=L.raw;$('t').setAttribute('aria-label',L.ph);$('set').onclick=()=>location='/setup';$('del').children[1].textContent=L.c_del_s;$('sm').firstChild.textContent=L.sum_h;$('sm').lastChild.textContent=L.close;$('use').lastChild.textContent=L.use_more;$('long').firstChild.textContent=L.c_long;$('long').lastChild.textContent=L.c_new;$('chats').setAttribute('aria-label',L.c_list);
+(async()=>{L=await(await fetch('/words')).json();document.title=L.title;document.documentElement.lang=L._code;for(const[i,k]of Object.entries({h:'connecting',yes:'yes',all:'yes_all',no:'no',stop:'task_stop',set:'settings',alt:'queue',new:'c_new',menu:'c_list',goto:'c_goto',dn:'c_keep',dy:'c_delete'}))$(i).textContent=L[k];$('log').firstElementChild.textContent=L.raw;$('t').setAttribute('aria-label',L.ph);$('set').onclick=()=>location='/setup';$('del').children[1].textContent=L.c_del_s;$('sm').firstChild.textContent=L.sum_h;$('sm').lastChild.textContent=L.close;$('use').lastChild.textContent=L.use_more;$('long').firstChild.textContent=L.c_long;$('long').lastChild.textContent=L.c_new;$('chats').setAttribute('aria-label',L.c_list);
 open_(location.hash.slice(1)=='new'?'':location.hash.slice(1)||'last');
 setInterval(head,1000)})();
 </script></html>

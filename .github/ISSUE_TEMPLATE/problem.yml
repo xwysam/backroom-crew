@@ -1,0 +1,10 @@
+name: Something does not work / 出问题了
+description: Tell us what happened. English or Chinese. 中英文都可以。
+body:
+  - type: textarea
+    attributes: { label: "What did you do, and what happened? / 你做了什么，结果怎样？", description: "Please remove API keys and anything private. 请先去掉密钥和不想公开的内容。" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: "Windows version / Windows 版本", placeholder: "Windows 11" }
+  - type: input
+    attributes: { label: "Which AI? / 用的哪个 AI？", placeholder: "ChatGPT, Claude API, Gemini..." }

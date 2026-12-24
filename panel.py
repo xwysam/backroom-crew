@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import chats, gateway, setup
 R=Path(__file__).resolve().parent; W=gateway.WORK; PORT=int(os.environ.get("KIT_PORT","8841")); API=f"http://127.0.0.1:{gateway.PORT}"
-STUCK=int(os.environ.get("KIT_STUCK","180")); AGENT={}; T={}; child=None; test=dict(state="",why="",detail="")
+STUCK=int(os.environ.get("KIT_STUCK","180")); AGENT={}; T={}; child=None; mates={}; test=dict(state="",why="",detail="")
 def reload_words(): T.clear(); T.update(setup.words()); AGENT.clear(); AGENT.update(setup.card())
 def tr(k,*a):
     v=T.get(k,k); return v.format(*a) if a else v
@@ -49,6 +49,24 @@ def measure(c):
     if changed: listed()
 def chats_k(n): return f"{n/1000:.1f}k" if n and n>=1000 else str(n or 0)
 
+CREWLOG=chats.METER/"crew.jsonl"   # written by the kit-meter plugin
+def crew():
+    """Show teammates starting, working and handing in."""
+    with L:
+        c=S["chat"]; its=CREWLOG.read_text(encoding="utf-8").splitlines() if CREWLOG.exists() else []
+        for l in its[S.get("_crew",0):]:
+            try: e=json.loads(l)
+            except ValueError: break   # still being written
+            S["_crew"]=S.get("_crew",0)+1; S["last"]=time.time(); m=mates.get(e["sid"])
+            if e["is"]=="start": chats.kid(c,e["sid"]); mates[e["sid"]]=dict(it=add("mate",e["goal"][:300],save=False,n=len(mates)+1,busy=True,now=tr("n_start")),seen=None)
+            elif m and e["is"]=="end" and m["it"]["busy"]: edit(m["it"],True,busy=False,bad=not e["ok"],now=tr("mate_ok") if e["ok"] else tr("mate_bad"))
+            elif m and e["is"]=="stop": edit(m["it"],True,busy=False,bad=not e["ok"],now=tr("mate_ok") if e["ok"] else tr("mate_bad"),detail=clean(e["said"])[:4000])
+            else: continue
+            left=sum(x["it"]["busy"] for x in mates.values())
+            if S["state"] in("working","ask"): state(now=tr("n_crew",left) if left else tr("n_think"))
+        for sid,m in mates.items():
+            d=chats.now(sid) if m["it"]["busy"] else None
+            if d and d!=m["seen"]: m["seen"]=d; S["last"]=time.time(); edit(m["it"],now=say(d["tool"],0,fname(d["what"]) if d["tool"] in FILES else clean(d["what"])[:90]))
 def follow(run):
     talk=None; buf=""; tools={}
     def hush():
@@ -77,17 +95,22 @@ def follow(run):
                 if it: edit(it,True,busy=False,bad=bool(bad),text=(tr("denied") if S.get("_no") else tr("bad")) if bad else b,detail=(it.get("detail","")+("\n\n"+tr("result")+"\n"+pv if pv else "")).strip(),file="" if bad else it.get("file",""))
                 S["_no"]=False; state(now=tr("n_think"))
             elif k=="approval.request":
-                hush(); it=add("ask",tr("ask"),detail=clean(e.get("command") or ""),why=T.get("w_"+str(e.get("description") or "").strip().lower(),clean(e.get("description") or "")))
+                hush(); cmd,why=str(e.get("command") or ""),str(e.get("description") or "").strip(); scr=cmd.startswith("computer_use:")
+                it=add("ask",tr("ask"),detail=clean(cmd[13:].strip() if scr else cmd),why=tr("w_screen") if scr else T.get("w_"+why.lower(),clean(why)))
                 pid,gen=e.get("request_id") or e.get("prompt_id"),e.get("execution_generation")
                 try:
                     for c in json.load(api(f"/v1/runs/{run}")).get("pending_controls") or []: pid,gen=c.get("prompt_id") or c.get("request_id") or pid,c.get("execution_generation",gen)
                 except Exception: pass
-                S["_ask"]=(it,pid,gen); state(state="ask",ask=dict(what=it["detail"],why=it["why"]),now=tr("n_ask"))
+                S["_ask"]=(it,pid,gen); state(state="ask",ask=dict(what=it["detail"],why=it["why"],more=scr),now=tr("n_ask"))
             elif k=="approval.responded": state(state="working",ask=None,now=tr("n_go"))
             elif k in("run.completed","run.failed","run.cancelled","run.interrupted"):
                 out=(e.get("output") or "").strip(); said=buf.strip(); hush(); return finish(k[4:],out if out and out!=said and not said.endswith(out) else "",e)
     finish(json.load(api(f"/v1/runs/{run}")).get("status","failed"),"",{})
 def finish(how,out,e):
+    crew()
+    for m in mates.values():
+        if m["it"].get("busy"): edit(m["it"],True,busy=False,bad=True,now=tr("mate_bad"))
+    mates.clear()
     if out: add("say",out)
     sec=int(time.time()-S["start"])
     txt={"completed":tr("e_done",sec//60,sec%60),"cancelled":tr("e_cancel")}.get(how,tr("e_fail"))
@@ -104,7 +127,7 @@ def worker():
         with L:
             if c not in chats.idx: continue
             state(state="working",task=clean(job),now=tr("n_start"),steps=0,start=time.time(),last=time.time(),run="",chat=c); chats.idx[c]["t"]=time.time(); add("task",job)
-        listed()
+        listed(); mates.clear(); CREWLOG.unlink(missing_ok=True); S["_crew"]=0
         try:
             run=json.load(api("/v1/runs",{"input":job,"session_id":chats.idx[c]["sids"][-1],"instructions":AGENT["instructions"]}))["run_id"]; state(run=run); follow(run)
         except Exception as x:
@@ -118,6 +141,7 @@ def tick():
     while True:
         time.sleep(1); now=view()["stuck"]
         if S["state"] in("working","ask"): measure(S["chat"])
+        if S["state"] in("working","ask","stopping"): crew()
         if now!=was: push("state",view()); was=now
 
 def restart():
@@ -165,6 +189,18 @@ def guide(p,d):
         w=d.get("which")
         if w not in("chatgpt",*setup.KEYS): return tr("x_ref")
         if test["state"]!="run": test.update(state="run"); threading.Thread(target=try_ai,args=(w,),daemon=True).start()
+        return ""
+    if p=="/setup/screen":
+        k=setup.load()
+        if not k.get("which") or setup.screen["state"]=="run" or S.get("_cfg"): return tr("x_busy")
+        def use(ok):
+            if ok or d.get("on") is not True:
+                S["_cfg"]=True
+                try: setup.save(screen=bool(ok)); setup.config(k["provider"],k["model"]); reload_words(); return restart()
+                finally: S["_cfg"]=False
+            return False
+        if d.get("on") is True: setup.get_screen(use)
+        else: use(False); setup.screen["state"]=""
         return ""
     if p=="/setup/card":
         if d.get("card") not in setup.CARDS or not setup.load().get("which"): return tr("x_ref")
@@ -228,7 +264,7 @@ def act(p,d):
     if p=="/answer":
         it,pid,gen=S.get("_ask") or (None,None,None)
         if S["state"]!="ask" or not it: return tr("x_done")
-        yes=d.get("yes") is True; S["_no"]=not yes; b={"choice":"once" if yes else "deny"}
+        yes=d.get("yes") is True; S["_no"]=not yes; b={"choice":("session" if d.get("all") is True and (S.get("ask") or {}).get("more") else "once") if yes else "deny"}
         if pid: b["request_id"]=pid
         if gen is not None: b["execution_generation"]=gen
         api(f"/v1/runs/{run}/approval",b).read(); edit(it,True,answer=tr("ans_yes") if yes else tr("ans_no")); state(state="working",ask=None,now=tr("n_go")); return ""
@@ -247,7 +283,7 @@ class H(BaseHTTPRequestHandler):
         if p=="/words": return self.out(200,T)
         if p=="/setup/state":
             k=setup.load()
-            return self.out(200,dict(langs=setup.langs(),hint=setup.hint(),engine=bool(gateway.python()),kit={x:k.get(x) for x in("lang","which","card","name","done")},login={x:setup.login[x] for x in("state","kind","url","code")},test=test,keys={i:[v[0],v[3]] for i,v in setup.KEYS.items()},cards=setup.cards()))
+            return self.out(200,dict(langs=setup.langs(),hint=setup.hint(),engine=bool(gateway.python()),kit={x:k.get(x) for x in("lang","which","card","name","done")},login={x:setup.login[x] for x in("state","kind","url","code")},test=test,screen=dict(setup.screen,on=bool(k.get("screen"))),keys={i:[v[0],v[3]] for i,v in setup.KEYS.items()},cards=setup.cards()))
         if p=="/raw":
             with L: return self.out(200,"\n".join(x for _,x in raw[-300:]).encode(),"text/plain; charset=utf-8")
         if p.startswith("/summary/"):

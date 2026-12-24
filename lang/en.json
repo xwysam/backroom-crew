@@ -245,5 +245,24 @@
  "i_other": "Another desk is already open. Close it, then try again.",
  "i_nostart": "The desk did not start.",
  "i_quit": "It is not installed yet. Stop installing?",
- "i_open": "Backroom Crew is already open. Look at the taskbar."
+ "i_open": "Backroom Crew is already open. Look at the taskbar.",
+ "t_delegate_task": [
+  "handing out work",
+  "The teammates handed in their work"
+ ],
+ "t_computer_use": [
+  "using the screen",
+  "Used the screen"
+ ],
+ "mate": "Teammate {0}",
+ "n_crew": "working with {0} teammates",
+ "mate_ok": "Handed in",
+ "mate_bad": "Did not finish",
+ "yes_all": "Allow this kind until the app closes",
+ "w_screen": "It wants to use your mouse or keyboard",
+ "g5screen": "Let it use the mouse and keyboard (experimental)",
+ "g5screen_s": "Off unless you turn it on. It can then see your windows and click and type in your programs. It asks you first. Downloads one extra part.",
+ "scr_wait": "Downloading the extra part. This can take a few minutes…",
+ "scr_ok": "Ready. It will ask before it clicks or types.",
+ "scr_fail": "The extra part could not be installed. Everything else works. You can try again."
 }

@@ -245,5 +245,24 @@
  "i_other": "Já existe outra mesa aberta. Feche-a e tente de novo.",
  "i_nostart": "A mesa não iniciou.",
  "i_quit": "Ainda não terminou de instalar. Parar a instalação?",
- "i_open": "O Backroom Crew já está aberto. Veja a barra de tarefas."
+ "i_open": "O Backroom Crew já está aberto. Veja a barra de tarefas.",
+ "t_delegate_task": [
+  "dividindo o trabalho",
+  "A equipe entregou o trabalho"
+ ],
+ "t_computer_use": [
+  "usando a tela",
+  "Usou a tela"
+ ],
+ "mate": "Colega {0}",
+ "n_crew": "trabalhando com {0} colegas",
+ "mate_ok": "Entregue",
+ "mate_bad": "Não terminou",
+ "yes_all": "Permitir este tipo até fechar o aplicativo",
+ "w_screen": "Ele quer usar seu mouse ou teclado",
+ "g5screen": "Permitir que use o mouse e o teclado (experimental)",
+ "g5screen_s": "Desligado até você ativar. Ele poderá ver suas janelas, clicar e digitar nos seus programas. Ele pergunta antes. Baixa mais um componente.",
+ "scr_wait": "Baixando o componente. Pode levar alguns minutos…",
+ "scr_ok": "Pronto. Ele vai perguntar antes de clicar ou digitar.",
+ "scr_fail": "Não foi possível instalar o componente. O resto funciona. Você pode tentar de novo."
 }
