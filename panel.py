@@ -1,8 +1,9 @@
 """Backroom Crew desk: shows live, in plain words, what the Hermes engine is doing. Open on this computer only: http://127.0.0.1:8841"""
 import json, os, queue, re, sys, threading, time, urllib.error, urllib.request as U
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 import able, ai, better, board, chats, gateway, media, move, phone, plan, proof, setup
+from gateway import ThreadingHTTPServer
 U.install_opener(U.build_opener(U.ProxyHandler({})))   # the desk only talks to this computer; a VPN or proxy must not get in between
 R=Path(__file__).resolve().parent; W=gateway.WORK; PORT=int(os.environ.get("KIT_PORT","8841")); API=f"http://127.0.0.1:{gateway.PORT}"
 STUCK=int(os.environ.get("KIT_STUCK","180")); AGENT={}; T={}; child=None; mates={}; test=dict(state="",why="",detail="")

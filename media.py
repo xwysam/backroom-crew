@@ -103,6 +103,10 @@ def picture(src,out):
     if s!=src: s.unlink()
     return f,size
 def probe(src):
+    """Length, size, and whether it has sound. The Mac engine has no ffprobe, so there ffmpeg's own description is read."""
+    if not ffmpeg("ffprobe"):
+        t=run([ffmpeg(),"-hide_banner","-i",str(src)],60).stderr.decode("utf-8","replace"); a=re.search(r"Duration: (\d+):(\d+):([\d.]+)",t); v=next((m for x in t.splitlines() if "Video:" in x and "attached pic" not in x for m in [re.search(r"\b(\d{2,5})x(\d{2,5})\b",x)] if m),None)
+        return dict(length=int(a[1])*3600+int(a[2])*60+float(a[3]) if a else 0.0,sound=bool(re.search(r"Stream #.*Audio:",t)),wide=int(v[1]) if v else 0,high=int(v[2]) if v else 0)
     r=json.loads(run([ffmpeg("ffprobe"),"-v","error","-show_format","-show_streams","-of","json",str(src)],60).stdout or b"{}"); st=r.get("streams") or []; v=next((x for x in st if x.get("codec_type")=="video" and not (x.get("disposition") or {}).get("attached_pic")),{})
     return dict(length=float((r.get("format") or {}).get("duration") or 0),sound=any(x.get("codec_type")=="audio" for x in st),wide=v.get("width") or 0,high=v.get("height") or 0)
 def sheets(src,out,length):

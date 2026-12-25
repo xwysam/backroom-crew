@@ -135,7 +135,7 @@ final class App: NSObject, NSApplicationDelegate {
     if state == "install" { draw() }
     if state == "run", let p = panel, !p.isRunning { why = w("i_stopped"); desk?.win.orderOut(nil); win.makeKeyAndOrderFront(nil); set("bad") } }
   func draw() {
-    let busy = state == "install" || state == "start"; bar.isHidden = !busy; if busy { bar.startAnimation(nil) } else { bar.stopAnimation(nil) }; main.isEnabled = !busy; win.title = w("app"); var b = w("i_wait")
+    let busy = state == "install" || state == "start"; bar.isHidden = !busy; if busy { bar.startAnimation(nil) } else { bar.stopAnimation(nil) }; win.title = w("app"); var b = w("i_wait")
     switch state {
     case "hello": head.stringValue = w("i_install"); text.stringValue = w("i_install_t"); b = w("i_install_b")
     case "install": head.stringValue = w("i_busy"); text.stringValue = w("i_step", step + 1, w("i_s\(step + 1)"), Int(Date().timeIntervalSince(began) / 60)) + (step == 0 ? "\n\n" + w("i_git") : "")

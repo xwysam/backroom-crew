@@ -1,7 +1,7 @@
 """The desk on the user's own phone: a second door, closed until the user opens it, on the home network (or Tailscale). A phone gets in with a code that works once and is shown on this computer only."""
 import hashlib, hmac, json, os, re, secrets, socket, subprocess, threading, time
-from http.server import ThreadingHTTPServer
 import gateway, qr
+from gateway import ThreadingHTTPServer
 P=None; F=gateway.HOME/"phones.json"; PORT=int(os.environ.get("KIT_PORT","8841"))+1; LK=threading.RLock(); srv=None; code=dict(text="",till=0,tries=0); fails=[]
 # what a phone may do: talk, answer, stop, and move cards. Logins, keys, settings, abilities and other phones stay on the computer
 DO=re.compile(r"/(task|steer|stop|pause|unqueue|answer|attach\?name=.*|own/act|chat/(rename|delete)|board/.+|plan/.+|better/.+|file/drop|ai/(lead|member)|guide/seen)$")

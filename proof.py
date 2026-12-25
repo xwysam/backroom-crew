@@ -75,7 +75,7 @@ def facts(c):
             rows.append(f"{n}: not there, or empty"); continue
         t=f"{n}: {size} bytes, "+("changed during this step" if f.stat().st_mtime>=c["start"]-1 else "not changed in the latest round")
         try:
-            if media.kind(f.name) in("video","audio","image") and media.ffmpeg("ffprobe"): p=media.probe(f); t+=(f", {p['length']:.1f} seconds" if p["length"]>.1 else "")+(f", {p['wide']}x{p['high']}" if p["wide"] else "")+(", with sound" if p["sound"] and p["wide"] else "")
+            if media.kind(f.name) in("video","audio","image") and media.ffmpeg(): p=media.probe(f); t+=(f", {p['length']:.1f} seconds" if p["length"]>.1 else "")+(f", {p['wide']}x{p['high']}" if p["wide"] else "")+(", with sound" if p["sound"] and p["wide"] else "")
             elif size<2_000_000 and f.suffix.lower() in(".txt",".md",".csv",".srt"): x=f.read_text(encoding="utf-8",errors="replace"); t+=f", {len(x.splitlines())} lines, {len(x.split())} words, {len(x)} characters"
         except Exception: pass
         rows.append(t)

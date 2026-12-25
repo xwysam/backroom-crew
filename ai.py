@@ -85,7 +85,7 @@ def eyes():
     setup.eyes(pick)
 def warm():
     try: models(True); board.show(False)
-    except Exception as x: print("models:",type(x).__name__,flush=True)
+    except Exception as x: print("models:",type(x).__name__,str(getattr(x,"reason",""))[:200],flush=True)
 def brief():
     """For the button on the main page: the lead's AI and its tightest limit."""
     i=setup.load().get("which") or ""; d=left(i) or {}; w=max(d.get("windows") or [],key=lambda w:w["used"],default=None)
