@@ -599,5 +599,6 @@
  "be_faults_s": "Se guardan solo en este ordenador y nunca se envían solos. Copia el informe para quien repare el programa.",
  "be_copy": "Copiar el informe",
  "be_copied": "Copiado",
- "be_clear": "Borrar"
+ "be_clear": "Borrar",
+ "be_sought": "Se buscaron habilidades en internet: {0}. Ninguna encajaba."
 }

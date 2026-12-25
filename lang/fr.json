@@ -599,5 +599,6 @@
  "be_faults_s": "Gardées seulement sur cet ordinateur, jamais envoyées toutes seules. Copie le rapport pour la personne qui répare le programme.",
  "be_copy": "Copier le rapport",
  "be_copied": "Copié",
- "be_clear": "Effacer"
+ "be_clear": "Effacer",
+ "be_sought": "Compétences cherchées en ligne : {0}. Rien ne convenait."
 }

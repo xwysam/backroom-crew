@@ -45,11 +45,16 @@ def cards(l):
     for n,(title,st,who,x,files) in enumerate(CARDS.get(l,CARDS["zh" if l.startswith("zh") else "en"])):
         B["cards"].append(dict(id=f"c{n}",title=title,body=title,who=B["agents"][who]["id"],why="",after=["c1"] if n==3 else [],by="lead" if n<3 else "you",state=st,t=now,start=0 if st=="todo" else now-130+20*n,end=now-45 if st=="done" else 0,steps=2,now=panel.say("write_file",0,x) if st=="run" else panel.tr("n_ask") if st=="ask" else "",ask=dict(what=x,why=panel.T["w_recursive delete"]) if st=="ask" else None,log=[],files=files,result=x if st=="done" else "",total=14200 if st=="done" else 6100,sids=[f"card_c{n}"]))
     B["paused"]=False
+def learned(l):
+    import better, board; better.P=panel; zh=l.startswith("zh"); a=board.crew()
+    better.D.update(jobs=[dict(id=f"j{n}",chat="",t=time.time()-90000*(20-n),title="x",n=4,first=2 if n<10 else 4 if n%3 else 3,tokens=180000 if n<10 else 96000,ok=True,faults=[],last="") for n in range(20)],faults=[],charts=[dict(id="r1",title="周末摊位准备" if zh else "Weekend stall",goal="",steps=[1,2,3,4])],used=[dict(id="u1",t=0,at=time.time()-90000*10,kind="note",who=a[1]["id"],what="价目表交出去之前，再加一遍总数" if zh else "Add up every price list again before handing it in",why="")],
+        ideas=[dict(id="i1",t=0,kind="note",who=a[0]["id"],what="价格写明查到的日期" if zh else "Write the date next to every price you look up",why="两次因为价格过时被退回。" if zh else "Two steps came back because prices were out of date."),dict(id="i2",t=0,kind="find",what="x/menu-design",label="menu-design",about="Layouts and wording for menus and price boards",source="skills.sh",risk=0,why="你常做菜单和价目表，这个技能专门讲怎么排。" if zh else "You often need menus and price lists; this skill is made for them.")]); better.now.update(state="ok")
 def close(): srv.shutdown(); shutil.rmtree(T,ignore_errors=True)
 if __name__=="__main__":
     with sync_playwright() as p:
         b=p.chromium.launch(channel="chrome")
         for l in TEXT:
             c=fill(l,False); g=b.new_page(viewport={"width":1200,"height":820}); g.goto(f"http://127.0.0.1:8853/?c={c}"); g.wait_for_timeout(1500); g.screenshot(path=R/"docs"/f"desk-{l}.png"); panel.S.update(state="done",ask=None); flow(l,c); g.goto(f"http://127.0.0.1:8853/#{c}"); g.reload(); g.wait_for_timeout(1500); g.screenshot(path=R/"docs"/f"plan-{l}.png"); g.goto("http://127.0.0.1:8853/guide#a1"); g.wait_for_timeout(1500); g.screenshot(path=R/"docs"/f"guide-{l}.png"); cards(l); g.goto("http://127.0.0.1:8853/board"); g.wait_for_timeout(1000); g.screenshot(path=R/"docs"/f"board-{l}.png"); g.goto("http://127.0.0.1:8853/ai"); g.wait_for_timeout(1000); g.screenshot(path=R/"docs"/f"ais-{l}.png"); g.close()
+            learned(l); g=b.new_page(viewport={"width":1200,"height":760}); g.goto("http://127.0.0.1:8853/better"); g.wait_for_timeout(1000); g.screenshot(path=R/"docs"/f"better-{l}.png"); g.close()
         b.close()
     close()

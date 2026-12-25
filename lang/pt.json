@@ -599,5 +599,6 @@
  "be_faults_s": "Ficam só neste computador e nunca são enviados sozinhos. Copie o relatório para quem conserta o programa.",
  "be_copy": "Copiar o relatório",
  "be_copied": "Copiado",
- "be_clear": "Limpar"
+ "be_clear": "Limpar",
+ "be_sought": "Habilidades procuradas na internet: {0}. Nenhuma serviu."
 }

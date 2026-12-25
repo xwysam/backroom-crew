@@ -599,5 +599,6 @@
  "be_faults_s": "Bleibt nur auf diesem Computer und wird nie von selbst gesendet. Kopiere den Bericht für den, der das Programm repariert.",
  "be_copy": "Bericht kopieren",
  "be_copied": "Kopiert",
- "be_clear": "Leeren"
+ "be_clear": "Leeren",
+ "be_sought": "Online nach Fähigkeiten gesucht: {0}. Nichts hat gepasst."
 }

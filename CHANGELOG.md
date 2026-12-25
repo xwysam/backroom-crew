@@ -1,6 +1,6 @@
 # What is new
 
-## 0.4.0
+## 0.4.0 (2026-12-24)
 
 - **Less for the same work.** Tools are sorted into domains: web, commands, pictures, team, board, screen. The lead gives each step only the domains it needs, and a member that needs more opens them in one go. Whoever checks a step sees the finished text files at once instead of fetching them one by one.
 - **Getting better.** The desk keeps a short record of finished flow charts on your computer: what was right the first time, what came back and why, and how many tokens a step took. From that it suggests at most three improvements, such as a note for a member, a skill to turn on or a flow chart to keep. Nothing changes until you say yes, and you can take it back.

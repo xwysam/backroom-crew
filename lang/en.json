@@ -599,5 +599,6 @@
  "be_faults_s": "Kept only on this computer and never sent by itself. Copy the report for whoever repairs the program.",
  "be_copy": "Copy the report",
  "be_copied": "Copied",
- "be_clear": "Clear"
+ "be_clear": "Clear",
+ "be_sought": "Searched online for skills: {0}. Nothing fitted."
 }

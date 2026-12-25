@@ -4,24 +4,61 @@
 
 # Backroom Crew
 
-### A multi-agent AI workforce for your own PC. One instruction in, finished work out.
+### The self-evaluating, self-correcting AI workforce for your own PC. One instruction in, verified work out.
 
-Backroom Crew turns a single sentence into coordinated action. A lead agent works out the plan, divides the job, and puts up to three specialists to work **in parallel**. They research the web, produce and edit files, run programs and, with your permission, operate the mouse and keyboard. The lead then reviews every part and delivers one result.
+Most AI assistants answer and hope for the best. Backroom Crew plans, executes, **verifies its own work, repairs what falls short, and learns from every job it finishes**.
 
-It is orchestration you can actually see. No terminal, no scripts, no wall of logs: a live command desk shows who is working, what they are doing this second, and when a decision needs you.
+A lead agent turns one sentence into a plan with measurable goals and directs a crew of specialists who work in sequence, in parallel or in review loops. They research the web, produce and edit files, run programs and, with your permission, operate the mouse and keyboard. Every step must pass independent verification before the next one begins. And an engine built for economy gives each agent only the tools its task demands, so more of your budget goes into the work itself.
 
-**You run the shop. Your AI crew runs the back room.**
+It is autonomous orchestration you can actually see. No terminal, no scripts, no wall of logs: a live command desk shows who is working, what they are doing this second, and when a decision needs you.
+
+**You run the shop. Your AI crew runs the back room, and holds itself to your standard.**
 
 ![The crew at work](docs/desk-en.png)
 
-## Built on four ideas
+## Built on six ideas
 
 | | |
 |---|---|
-| **Orchestration** | One lead, up to three teammates, working side by side. Each has its own memory and mission. The lead plans, delegates, reviews and combines. |
-| **Real action** | Not just answers. The crew searches, writes, edits, organises and runs things on your Windows PC. |
-| **Human command** | Commands the engine flags as risky stop for your decision, for the lead and for every teammate. Redirect the work at any moment, or halt the whole crew with one button. |
-| **Radical clarity** | Every step in plain language, live, in nine languages. Made for people who have never opened a terminal. |
+| **Orchestration** | One lead, a crew of specialists, each with its own memory and mission. The lead plans, delegates, reviews and combines. |
+| **Self-evaluation** | Every step carries its own definition of done and is held against it by the agent, by the app and by an independent AI. |
+| **Self-correction** | Work that falls short goes back with the exact reason. If it still fails, the lead changes the approach, never the goal. |
+| **Self-improvement** | The crew studies its own track record, proposes better ways of working and searches for new skills. You approve every change. |
+| **Token efficiency** | Tools by domain, models matched to difficulty, checks without detours. Built to do more with less. |
+| **Human command** | Risky commands stop for your decision. Redirect the work at any moment, or halt the whole crew with one button. |
+
+## The quality loop
+
+```
+goal ──► plan ──► do ──► self-check ──► independent check ──► next step ──► final check ──► you
+                  ▲                            │
+                  └──── repair, with reason ───┘
+```
+
+**Self-evaluation: nothing goes on unchecked**
+- Three layers for every step: the member audits its own work against the goal, the app inspects the files themselves, and an AI that did not do the work delivers the verdict.
+- When all steps are done, the whole job is measured once more against what you asked for. A check that could not run never counts as passed.
+
+**Self-correction: it repairs its own work**
+- Poor work goes back with a precise reason, at most twice. The second time, a stronger model can take over.
+- If that is not enough, the lead studies the failure and may choose another way, another member or smaller steps. It can never lower the goal.
+- After that you decide: try again, change the goal, or accept it. No endless loops, no hidden failures.
+
+**Self-improvement: every job makes the next one better**
+- The crew keeps a record of its finished flow charts: what was right the first time, what came back and why, how many tokens a step took.
+- From that it proposes concrete improvements: a rule for a member to remember, a skill to turn on, a flow chart to keep and use again.
+- For work that keeps coming back it searches online for a fitting skill, scans it and presents it to you.
+- You stay in charge: nothing changes until you press Use it, and everything can be taken back. The crew never installs a skill by itself and never rewrites its own program.
+
+![Getting better](docs/better-en.png)
+
+*The page with example numbers.*
+
+**Token efficiency: more work from the same budget**
+- Tools are organised in domains, such as web, commands and pictures. Each step starts with only the domains it needs and opens others on demand.
+- Easy steps go to a light model, demanding ones to a strong model that thinks longer.
+- Whoever checks a step sees the finished text files at once instead of fetching them one by one.
+- In one small two-step test job, version 0.4 used about half the tokens of version 0.3. Your numbers will differ.
 
 ## What the crew can do
 
@@ -42,9 +79,6 @@ It is orchestration you can actually see. No terminal, no scripts, no wall of lo
 
 **One head, many hands**
 - The lead does the thinking: it splits a job into steps and draws them as a flow chart, one after the other, side by side or both. Small jobs it simply does itself.
-- **Nothing goes on unchecked.** Each member first checks its own work against the goal. Then the app looks at the files, and an AI that did not do the work looks at the result. Only then does the next step start.
-- Poor work goes back with a reason, at most twice. If it still fails, the lead gets a report and may try one other way, but it can never lower the goal. After that you decide: try again, change the goal, or accept it.
-- At the end the whole job is checked against what you asked for. A check that could not run never counts as passed.
 - The chart is yours to change: drag steps, pull lines, hand them over, add your own, or draw a whole chart yourself.
 - Loops: a review can send the work back to an earlier step until it is right, with a limit on the rounds.
 - Every member has a memory of its own, made of short notes you can read, add to and delete.
@@ -161,6 +195,8 @@ The AI itself runs at the company you choose. Only the app, your files and your 
 ## Privacy and safety
 
 - What you type, and the parts of files the helper reads, are sent to the AI company you picked. This project has no server and collects nothing.
+- Once a day the app asks GitHub for the number of the newest version. When it looks for a useful skill, a few search words go to the public places where skills are shared. Both stop when you turn off "Look by itself" under Getting better.
+- The record of your jobs and the error report stay on your computer. The record is read by the AI you connected when it looks for improvements. Deleting a chat deletes its record, too.
 - Your key is stored in plain text in `%LOCALAPPDATA%\BackroomCrew\home\.env`. Anyone who can use your Windows account can read it.
 - Pictures, scans, recordings and videos are prepared on your computer. The listening program ([whisper.cpp](https://github.com/ggml-org/whisper.cpp), about 200 MB) is downloaded only when you press Install; the sound itself is never sent. The pictures and the text your AI looks at do go to its company.
 - The desk listens only on your own computer (`127.0.0.1`). Only after you turn on Phone can a phone on the same network that has scanned the code come in.

@@ -32,7 +32,7 @@ def own_tell():
 L=threading.RLock(); subs=[]; raw=[]; waiting=[]; S=dict(state="idle",paused=False,task="",now="",steps=0,start=0,last=0,run="",ask=None,chat=""); wake=threading.Event()
 
 SECRET=[(re.compile(p,re.I),r) for p,r in ((r"\b(sk|pk|ghp|gho|hf|xox[abp]|AKIA|AIza)[-_A-Za-z0-9]{12,}","***"),(r"(bearer\s+)\S{8,}",r"\1***"),
-  (r"((?:api[_-]?key|token|secret|password|passwd|密码|密钥)\W{0,4})[^\s\"',;]{4,}",r"\1***"),(r"\b[0-9a-f]{40,}\b","***"),(r"[\w.+-]+@[\w-]+\.[\w.]+","***@***"),(r"([A-Z]:[\\/]+Users[\\/]+)[^\\/\s\"']+",r"\1…"))]
+  (r"((?:api[_-]?key|token|secret|password|passwd)\W{0,4})(?=[!-~])[^\s\"',;]{4,}",r"\1***"),(r"((?:密码|密钥)\W{0,4})[^\s\"',;]{4,}",r"\1***"),(r"\b[0-9a-f]{40,}\b","***"),(r"[\w.+-]+@[\w-]+\.[\w.]+","***@***"),(r"([A-Z]:[\\/]+Users[\\/]+)[^\\/\s\"']+",r"\1…"))]
 def clean(t):
     t=str(t or "")
     for p,r in SECRET: t=p.sub(r,t)
