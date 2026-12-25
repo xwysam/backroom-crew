@@ -12,6 +12,8 @@ func log(_ s: String) {
   let p = dir + "/install-log.txt"; try? fm.createDirectory(atPath: dir, withIntermediateDirectories: true); if !fm.fileExists(atPath: p) { fm.createFile(atPath: p, contents: nil) }
   if let h = FileHandle(forWritingAtPath: p) { h.seekToEndOfFile(); h.write((s + "\n").data(using: .utf8)!); h.closeFile() }
 }
+// Runs on the main thread from the run loop, not from the main queue: while the app waits for the desk to stop, a block of the main queue could wait for itself for ever.
+func later(_ f: @escaping () -> Void) { RunLoop.main.perform(inModes: [.default, .common, .modalPanel, .eventTracking], block: f); CFRunLoopWakeUp(CFRunLoopGetMain()) }
 struct Note: Error { let text: String }
 
 // Every text comes from lang/*.json, the same files the web pages use; lang/mac/words.json holds what is different on a Mac.
@@ -188,9 +190,9 @@ final class App: NSObject, NSApplicationDelegate {
     if state == "install" && !fresh { let q = NSAlert(); q.messageText = w("app"); q.informativeText = w("i_quit"); q.addButton(withTitle: w("w_close")); q.addButton(withTitle: w("i_wait")); if q.runModal() != .alertFirstButtonReturn { win.makeKeyAndOrderFront(nil); return .terminateCancel } }
     closing = true; desk?.win.orderOut(nil); win.orderOut(nil); let p = panel, s = stage
     DispatchQueue.global().async { killTree(s); if let p = p, p.isRunning { _ = ask("quit", post: true, wait: 3); let end = Date() + 25; while p.isRunning && Date() < end { Thread.sleep(forTimeInterval: 0.2) }; killTree(p) }
-      DispatchQueue.main.async { NSApp.reply(toApplicationShouldTerminate: true) } }
+      later { NSApp.reply(toApplicationShouldTerminate: true) } }
     return .terminateLater }
 }
 // "kill" from a terminal ends the app like Quit does
-signal(SIGTERM, SIG_IGN); let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main); term.setEventHandler { NSApp.terminate(nil) }; term.resume()
+signal(SIGTERM, SIG_IGN); let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main); term.setEventHandler { later { NSApp.terminate(nil) } }; term.resume()
 let app = NSApplication.shared, me = App(); app.delegate = me; app.setActivationPolicy(.regular); app.run()
