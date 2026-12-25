@@ -131,7 +131,7 @@ goal ──► plan ──► do ──► self-check ──► independent chec
 - See how many tokens each chat has used, teammates included.
 - Long chats are summarised automatically, and you can read the summary.
 
-**On your phone, too (new)**
+**On your phone, too**
 - Press Phone on the computer, turn it on and scan the code once. After that, the icon on your home screen is enough to give tasks, say yes or no and open files.
 - Off until you turn it on. Logins, keys and settings can only be changed on the computer, and every phone can be removed.
 - The phone must be on the same Wi-Fi; from elsewhere you need Tailscale. The connection on your Wi-Fi is not encrypted, so use it only on a network you trust.
@@ -238,13 +238,14 @@ Have an idea? [Open an issue](https://github.com/xwysam/backroom-crew/issues).
 
 ## Good to know
 
-This is version 0.3, an early release.
+Backroom Crew is young and changes quickly. What each version brought is in the [change log](CHANGELOG.md); the newest one is always [here](https://github.com/xwysam/backroom-crew/releases/latest).
 
 - Teammates make big jobs faster, but they use more tokens. Small jobs stay with the lead.
 - Up to three teammates per job, and up to three cards at once on the board (two unless you change it). They do not talk to each other.
 - Letting the app choose who does a card uses a few tokens. Pick someone yourself to save them.
 - Mouse and keyboard control uses Hermes's own driver, [cua-driver](https://github.com/trycua/cua), which is downloaded only when you switch it on. It is experimental, so please report what you see. Watch it while it works, and do not use it for banking, passwords or anything you cannot undo.
 - A video is seen as at most 54 still pictures, so quick movements can be missed. Speech written down from a recording can have wrong names and numbers. Scans and pictures are read by Windows itself, in the languages installed there.
+- Bringing memory over was tested with files built after the known export formats, not yet with a real export from ChatGPT or Claude.
 - Windows only. No scheduled tasks yet.
 
 ## Remove it
