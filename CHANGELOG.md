@@ -1,5 +1,10 @@
 # What is new
 
+## Not released yet
+
+- Bring your memory over: habits, projects and chats from Claude and ChatGPT. It finds what Claude Code and Codex keep on this computer, reads an exported ZIP, or takes an answer you paste. You see everything first, choose what comes over, and can take it back.
+- Meta Muse is in the list of AIs you can connect with a key.
+
 ## 0.4.0 (2026-12-24)
 
 - **Less for the same work.** Tools are sorted into domains: web, commands, pictures, team, board, screen. The lead gives each step only the domains it needs, and a member that needs more opens them in one go. Whoever checks a step sees the finished text files at once instead of fetching them one by one.

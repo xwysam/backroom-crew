@@ -2,7 +2,7 @@
 import json, os, queue, re, sys, threading, time, urllib.error, urllib.request as U
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import able, ai, better, board, chats, gateway, media, phone, plan, proof, setup
+import able, ai, better, board, chats, gateway, media, move, phone, plan, proof, setup
 U.install_opener(U.build_opener(U.ProxyHandler({})))   # the desk only talks to this computer; a VPN or proxy must not get in between
 R=Path(__file__).resolve().parent; W=gateway.WORK; PORT=int(os.environ.get("KIT_PORT","8841")); API=f"http://127.0.0.1:{gateway.PORT}"
 STUCK=int(os.environ.get("KIT_STUCK","180")); AGENT={}; T={}; child=None; mates={}; test=dict(state="",why="",detail="")
@@ -240,7 +240,7 @@ def worker():
                 state(now=tr("fl_prep")); S["_prep"]=True; note=media.told(job.files,lambda:S["state"]=="stopping"); S["_prep"]=False
                 if note is None: finish("cancelled","",{}); continue
                 edit(it,True,files=[media.show(media.files[i]) for i in job.files if i in media.files]); job=str(job)+note; state(now=tr("n_start"))
-            run=json.load(api("/v1/runs",{"input":job,"session_id":chats.idx[c]["sids"][-1],"instructions":AGENT["instructions"]+today()+board.lead()+better.tell()+own_tell()}))["run_id"]; state(run=run); follow(run)
+            run=json.load(api("/v1/runs",{"input":job,"session_id":chats.idx[c]["sids"][-1],"instructions":AGENT["instructions"]+today()+board.lead()+better.tell()+move.tell()+own_tell()}))["run_id"]; state(run=run); follow(run)
         except Exception as x:
             S["_prep"]=False; print("task error:",clean(repr(x)),flush=True)
             if S["run"]:
@@ -383,6 +383,7 @@ def act(p,d):
     if p.startswith("/ai/"): return ai.act(p,d)
     if p.startswith("/skill/"): return able.act(p,d)
     if p.startswith("/better/"): return better.act(p,d)
+    if p.startswith("/move/"): return move.act(p,d)
     if p.startswith("/plan/"): return plan.act(p,d)
     if p=="/file/show":
         f=(media.W/str(d.get("name") or "")).resolve()
@@ -477,6 +478,9 @@ class H(BaseHTTPRequestHandler):
         if p=="/skills": return self.out(200,(R/("skills.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
         if p=="/better": return self.out(200,(R/("better.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
         if p=="/better/state": return self.out(200,better.view())
+        if p in("/move","/move/state"):   # memories of other assistants: only at the computer itself
+            if self.phone: return self.out(403,{"error":tr("x_ref")})
+            return self.out(200,move.view()) if p[5:] else self.out(200,(R/("move.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
         if p=="/skill/state": return self.out(200,able.view())
         if p=="/ai/state": ai.refresh(60); return self.out(200,ai.view())
         if p=="/board/state": return self.out(200,board.view())
@@ -545,6 +549,17 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.ok() or self.headers.get("X-Kit")!="1": return self.out(403,{"error":tr("x_local")})
         if self.path=="/quit": self.out(200,{}); threading.Thread(target=self.server.shutdown,daemon=True).start(); return
+        if self.path.startswith("/move/file?name="):
+            from urllib.parse import unquote
+            self.close_connection=True
+            try: e=tr("x_ref") if self.phone or not setup.load().get("done") else move.file(unquote(self.path[16:]),int(self.headers.get("Content-Length") or 0),self.rfile.read)
+            except Exception as x: better.fault("/move/file",x); e=tr("x_conn")
+            if e:   # read the rest, or the browser only sees a broken line
+                self.connection.settimeout(5)
+                try:
+                    while self.rfile.read(1<<20): pass
+                except OSError: pass
+            return self.out(400 if e else 200,{"error":e})
         if self.path.startswith("/attach?name="):   # the file itself is the body, however big
             from urllib.parse import unquote
             self.close_connection=True
@@ -574,7 +589,7 @@ def up():
 serving=False   # the page can be opened; the engine is ready a moment earlier
 def main():
     global child,serving
-    W.mkdir(parents=True,exist_ok=True); reload_words(); chats.load(tr("old_chat")); board.load(sys.modules[__name__]); better.load(sys.modules[__name__]); able.P=ai.P=media.P=phone.P=sys.modules[__name__]; CREWLOG.unlink(missing_ok=True)
+    W.mkdir(parents=True,exist_ok=True); reload_words(); chats.load(tr("old_chat")); board.load(sys.modules[__name__]); better.load(sys.modules[__name__]); move.load(sys.modules[__name__]); able.P=ai.P=media.P=phone.P=sys.modules[__name__]; CREWLOG.unlink(missing_ok=True)
     if setup.load().get("done") and gateway.python():
         chats.scrub(); setup.config(setup.load()["provider"],setup.load()["model"])   # settings of this kit version
         print("Starting Hermes...",flush=True)
