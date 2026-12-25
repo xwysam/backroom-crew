@@ -5,7 +5,6 @@ R=Path(__file__).resolve().parent; HOME=Path(os.environ.get("KIT_HOME") or R/"ho
 WIN=os.name=="nt"; MAC=sys.platform=="darwin"; HIDE=0x08000000 if WIN else 0; LOW=0x4000 if WIN else 0   # LOW: below normal priority
 ENGINES=(R/"engine",Path(os.environ.get("LOCALAPPDATA",""))/"hermes" if WIN else Path.home()/".hermes")   # the kit's own copy first
 if not WIN: WORK=WORK.resolve()   # a folder reached through a link still counts as the same folder
-if MAC and "SSL_CERT_FILE" not in os.environ and Path("/etc/ssl/cert.pem").exists(): os.environ["SSL_CERT_FILE"]="/etc/ssl/cert.pem"   # the engine's Python does not know where a Mac keeps its certificates
 class ThreadingHTTPServer(http.server.ThreadingHTTPServer):
     """Does not ask the network for this computer's name first: on some Macs that takes long, and nobody can connect meanwhile."""
     def server_bind(self): socketserver.TCPServer.server_bind(self); self.server_name,self.server_port=self.server_address[:2]
