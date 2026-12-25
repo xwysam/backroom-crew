@@ -11,7 +11,7 @@ def person(a):
     """Name and job; the ready-made members follow the chosen language until the user edits them."""
     w=P.T.get("c_"+a.get("card","")) or ["",""]; return dict(id=a["id"],name=a.get("name") or w[0],job=a.get("job") or w[1],ai=a.get("ai") or "",effort=a.get("effort") or "",art=a.get("card") or "",memory=a.get("memory") or [])
 def crew(): return [person(a) for a in B["agents"]]
-def lead(): return P.plan.LEAD+LEAD+"; ".join(f"{a['name']} ({a['job']})" for a in crew())+"."
+def lead(): return P.plan.LEAD+P.links.tell()+LEAD+"; ".join(f"{a['name']} ({a['job']})" for a in crew())+"."
 def card(i): return next((c for c in B["cards"] if c["id"]==i),None)
 def waits(c): return [d["title"] for i in c["after"] if (d:=card(i)) and d["state"]!="done"]
 def busy(): return bool(live)

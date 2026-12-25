@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer
 import gateway, qr
 P=None; F=gateway.HOME/"phones.json"; PORT=int(os.environ.get("KIT_PORT","8841"))+1; LK=threading.RLock(); srv=None; code=dict(text="",till=0,tries=0); fails=[]
 # what a phone may do: talk, answer, stop, and move cards. Logins, keys, settings, abilities and other phones stay on the computer
-DO=re.compile(r"/(task|steer|stop|pause|unqueue|answer|attach\?name=.*|own/act|chat/(rename|delete)|board/.+|plan/.+|better/.+|file/drop|ai/(lead|member)|guide/seen)$")
+DO=re.compile(r"/(task|steer|stop|pause|unqueue|answer|attach\?name=.*|own/act|widget/\w+|need/(do|skip)|times/\w+|ring/\w+|own/p/[\w/-]+|chat/(rename|delete)|board/.+|plan/.+|better/.+|file/drop|ai/(lead|member)|guide/seen|post/(answer|sent|drop)|drive/hold)$")
 NO=re.compile(r"/(setup|ai|skills?|ai/state|skill/state|setup/state|phone.*|raw)$")
 def load():
     try: d=json.loads(F.read_text(encoding="utf-8")); return dict(on=d.get("on") is True,phones=[x for x in d.get("phones",[]) if isinstance(x,dict)])
@@ -28,6 +28,9 @@ def places():
         except OSError: pass
         finally: s.close()
     return out
+def to(path):
+    """A code that opens one page of the desk on a phone that is connected already; "" when there is none."""
+    a=places().get("home"); d=load(); return qr.svg(f"http://{a}:{PORT}{path}") if a and srv is not None and d["on"] and d["phones"] else ""
 def fresh():
     with LK:
         if time.time()>code["till"]-120: code.update(text="".join(secrets.choice("23456789ABCDEFGHJKMNPQRSTVWXYZ") for _ in range(10)),till=time.time()+600,tries=0)
@@ -63,7 +66,7 @@ def start():
                 if p=="/app":   # opened from the icon on the home screen
                     if q.startswith("k=") and self.place() and owner(q[2:]): self.key=q[2:]; self.path="/"; return super().do_GET()
                     p="/"; self.headers.replace_header("Cookie","") if self.headers.get("Cookie") else None
-                if p=="/art/icon.png": return self.out(200,(P.R/"art"/"icon.png").read_bytes(),"image/png")
+                if p in("/art/icon.png","/art/home.png"): return self.out(200,(P.R/p[1:]).read_bytes(),"image/png")
                 if p=="/pair" or p=="/" and not self.ok(): return self.out(200,(P.R/"pair.html").read_bytes().replace(b"/*WORDS*/",json.dumps({k:P.tr(k) for k in("app","tel_in","tel_bad","tel_scan","_code")},ensure_ascii=False).replace("<","\\u003c").encode()),"text/html; charset=utf-8")
                 if p=="/art/lead.webp" and not self.ok(): return self.out(200,(P.R/"art"/"lead.webp").read_bytes(),"image/webp")
                 if NO.fullmatch(p) and self.ok(): return self.out(403,{"error":P.tr("tel_no")})

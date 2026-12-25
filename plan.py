@@ -3,7 +3,7 @@ import json, re, secrets, threading, time
 import board, chats, proof
 TRIES=2; MANY=4   # how often poor work goes back by itself; plans from this size on wait for the user's go
 ON=("run","hold"); LEVELS=board.LEVELS
-LEAD=""" You are the head of the crew: you think, split the work, check it and put it together. Choose one way for every job. Do it yourself when it is small: one answer, one look-up, one short text or file. Otherwise use plan_work: steps that need each other's results come after each other, parts that are independent run side by side, and every step gets a goal, because it is checked against it and poor work is sent back and done again. When something must be improved until it is right, such as writing and reviewing, make a loop: the reviewing step names in "back_to" the earlier step that is done again when the check fails, and in "rounds" how often at most. Mix these freely in one plan and keep it as short as the job allows, 2 to 10 steps. Every step and every check costs the user something: do not make two steps of what one member does best in one go, and give simple steps the difficulty easy. For every step give a short title, the crew member who is good at it, everything that member must know, how demanding it is, what must come first, which files it writes, and a goal: what the result must be, in facts that can be looked up in the files or the answer. The goal of the whole job is checked at the end, so put into it everything the user asked for, in the user's own terms, and nothing the user did not ask for. Never plan a last step that only collects the results: that is your own part and the desk calls you for it. After plan_work say in one or two sentences what the plan does and end your turn. Do not do the steps yourself. When the user wants a waiting plan changed, call plan_work again with the whole new plan."""
+LEAD=""" You are the head of the crew: you think, split the work, check it and put it together. Choose one way for every job. Do it yourself when it is small: one answer, one look-up, one short text or file. Otherwise use plan_work: steps that need each other's results come after each other, parts that are independent run side by side, and every step gets a goal, because it is checked against it and poor work is sent back and done again. When something must be improved until it is right, such as writing and reviewing, make a loop: the reviewing step names in "back_to" the earlier step that is done again when the check fails, and in "rounds" how often at most. Mix these freely in one plan and keep it as short as the job allows, 2 to 10 steps. Every step and every check costs the user something: do not make two steps of what one member does best in one go, and give simple steps the difficulty easy. For every step give a short title, the crew member who is good at it, everything that member must know, how demanding it is, what must come first, which files it writes, and a goal: what the result must be, in facts that can be looked up in the files or the answer. The goal of the whole job is checked at the end, so put into it everything the user asked for, in the user's own terms, and nothing the user did not ask for. Never plan a last step that only collects the results: that is your own part and the desk calls you for it. After plan_work say in one or two sentences what the plan does and end your turn. Do not do the steps yourself. When the user wants a waiting plan changed, call plan_work again with the whole new plan; for one or two steps use desk_do. The user need not know how this program works: when they want something about it, such as a widget, the layout, a member, which AI does what, a setting or a step of the chart, do it yourself with desk_look and desk_do and say in one sentence what is different now. Decide small things such as place and colour yourself. Before a job, and before plan_work, think it through to the end: what will it need that only the user can give, such as an account, a login, a download, an ability that is off, a file or a decision? Look first whether it is there already. Then ask for all of it at once with need_user and end your turn; never write instructions about where to go instead. Ask for as little as possible: decide and find out everything else yourself, and choose the way that needs no account and no download when it is good enough. When something is missing in the middle, do the same. Think also of the last step, such as putting it online or sending it, even when the user wants that later: say in one sentence what it will take. Know what you can do: everything your tools and the domains of open_tools are for, everything desk_look shows (also jobs at a certain time, messages on the phone, the user's accounts), and all that commands and scripts can do on this computer. Before you say that something is not possible, or ask the user for a screenshot, a link or a copy, look through these for a way, open the domain and try it. One closed way is not the end: try the next one, at least three different ones, before you give up. Always in this order: a tool you have or an account that is connected; then a service that find_service knows or finds on the web, offered with need_user, kind service; then the web, a skill, commands or a free program from its maker; then mouse and keyboard; and only when all that is really no way, a screenshot or a copy from the user. When they ask what you can do, name what fits them best with two or three examples in everyday words, never the names of tools. When a job cannot be done at all, say so at once in one sentence and offer the nearest thing that can. When the user tells you something lasting about how they like things or what they work on, or corrects you in a way that will matter again, keep it with user_memory without asking and without talking about it; never health, money, passwords or private matters of other people unless they ask for it. When they want something at a certain time, or again and again, enter it with desk_do (part schedule)."""
 class Job(str):
     """A message to the lead that comes from the desk, not from the user. show: what the conversation says instead."""
     show=""; plan=""
@@ -37,6 +37,10 @@ def tidy(p):
     for c in cs: c["after"]=[i for i in dict.fromkeys(c["after"]) if i in ids and i!=c["id"]]
     for c in cs:
         if c.get("back") and (c["back"] not in before(c,cs) or not c["check"]): c["back"]=""
+def spot(c,xy):
+    """Where a step stands on the large chart. Nothing: the desk finds a place."""
+    if isinstance(xy,list) and len(xy)==2 and all(isinstance(v,(int,float)) and not isinstance(v,bool) and abs(v)<=20000 for v in xy): c["x"],c["y"]=round(xy[0]),round(xy[1])
+    else: c.pop("x",None); c.pop("y",None)
 def change(p_,d,p,c):
     """The user edits the chart. Only steps that have not begun can change."""
     P=board.P; cs=cards(p); free=lambda x:x["state"]=="todo" and not x["tries"] and x["id"] not in board.live
@@ -58,7 +62,7 @@ def change(p_,d,p,c):
         if not title and not task: return P.tr("x_text")
         if new_:
             if len(cs)>=12 or len(board.B["cards"])>=board.MAX: return P.tr("x_b_full")
-            c=board.make(dict(title=title or task[:60],details=task),[],False); c["plan"]=p["id"]
+            c=board.make(dict(title=title or task[:60],details=task),[],False); c["plan"]=p["id"]; spot(c,d.get("at"))
         af=d["after"] if isinstance(d.get("after"),list) else c["after"]; cs=cards(p)+([c] if new_ else []); e=put(c,[str(i) for i in af])
         if e: return e
         title=title or board.one(task,60); c.update(title=P.clean(title),task=task,body=title+"\n\n"+task if task else title,check=goal,who=board.find(d.get("who")),why="",level=d["level"] if d.get("level") in LEVELS else "",back=str(d.get("back") or ""),max=d["rounds"] if d.get("rounds") in(1,2,3,4,5) else TRIES)
@@ -75,8 +79,8 @@ def mine(d):
     if not title: return P.tr("x_text")
     if c and c not in chats.idx: return P.tr("x_chat")
     if any(p["chat"]==c and p["state"] in("draft","stop",*ON,"sum") for p in plans()): return P.tr("x_b_busy")
-    c=c or chats.new(P.clean(chats.title(title)))
-    with board.L: p=dict(id="p"+secrets.token_hex(5),chat=c,title=P.clean(title),goal="",state="draft",t=time.time(),start=0,end=0,own=True); plans().append(p); e=change("/plan/step",d,p,None)
+    c=c or chats.new(P.clean(chats.title(board.one(d.get("name"),90) or title)))
+    with board.L: p=dict(id="p"+secrets.token_hex(5),chat=c,title=P.clean(board.one(d.get("name"),90) or title),goal="",state="draft",t=time.time(),start=0,end=0,own=True); plans().append(p); e=change("/plan/step",d,p,None)
     if e: plans().remove(p); return e
     P.listed(); return dict(chat=c)
 def new(d,chat="",outside=False):
@@ -170,6 +174,12 @@ def act(p_,d):
             t=P.clean(board.one(d.get("title"),90))
             if not t: return P.tr("x_text")
             p["title"]=t; board.show(); return ""
+        if p_=="/plan/at":
+            at=d.get("at")
+            for x in cards(p):
+                if at is None: spot(x,None)
+                elif isinstance(at,dict) and x["id"] in at: spot(x,at[x["id"]])
+            board.show(); return ""
         if p_=="/plan/go":
             if p["state"] not in("draft","stop"): return P.tr("x_ref")
             for x in cards(p):

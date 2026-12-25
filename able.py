@@ -77,7 +77,7 @@ def near(q): return any(x["id"]==q for x in around())
 def view():
     import ai
     k=setup.load(); names=ai.names(); who=next((names[i] for i in ai.mine() if PAINT.get(i)==painter()),""); w=P.T.get("sk") or {}; s=[dict(x,on=use(n,x["kind"]),title=(w.get(n) or [n])[0],about=(w.get(n) or ["",x["about"]])[1]) for n,x in sorted(shelf().items(),key=lambda y:(GOOD.index(y[0]) if y[0] in GOOD else 99,y[0])) if n not in HIDE_]
-    return dict(able=dict({x:x not in (k.get("off") or []) for x in setup.SWITCH},screen=bool(k.get("screen")),image_gen=bool(who) and on("image_gen")),painter=who,busy=bool(P.S.get("_cfg") or setup.screen["state"]=="run"),skills=s,near=around(),job=job)
+    return dict(able=dict({x:x not in (k.get("off") or []) for x in setup.SWITCH},screen=bool(k.get("screen")),image_gen=bool(who) and on("image_gen"),post=P.post.on(),webai=P.post.on("ai")),painter=who,busy=bool(P.S.get("_cfg") or setup.screen["state"]=="run"),skills=s,near=around(),job=job)
 def act(p,d):
     if p=="/skill/use":   # counts from the next message
         n=str(d.get("name") or ""); s=shelf()

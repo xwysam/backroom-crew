@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Backroom Crew</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;color:var(--ink);font:17px/1.5 "HarmonyOS Sans SC","PingFang SC","Microsoft YaHei UI",sans-serif}
+button{font:inherit;color:inherit;border:0;border-radius:10px;min-height:48px;padding:8px 16px;background:#ffffff14;cursor:pointer}button:hover{background:#ffffff26}.main:hover{background:#ffdf74!important}button:disabled{opacity:.4;cursor:default}
+.w{max-width:1040px;margin:0 auto;padding:0 18px}header{padding:20px 0}header .w{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}header .w>div{flex:1 1 260px}h1{margin:0;font-size:clamp(25px,3.4vw,34px);line-height:1.2}header p{margin:3px 0 0;color:var(--soft)}
+main{padding-bottom:80px}#err{color:var(--warn);font-weight:700;margin:12px 0 0;min-height:26px}#none{color:var(--soft);font-size:18px}
+article{background:var(--sheet);border-radius:16px;padding:18px;margin:0 0 18px}h2{margin:0;font-size:21px;line-height:1.35;overflow-wrap:anywhere}article>small{color:var(--soft);font-size:15px;display:block;margin-top:3px}article>p{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+figure{position:relative;margin:14px 0 0;background:#000;border-radius:10px;overflow:hidden;display:grid;place-items:center;min-height:180px}figure .f{position:relative;display:block;line-height:0}figure img{display:block;max-width:100%;max-height:62vh}
+figure i{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid #ffd23f;border-radius:50%;box-shadow:0 0 0 2px #0008}
+.cap{min-height:52px;margin:10px 0 0;overflow-wrap:anywhere}.cap span{display:block;color:var(--soft);font-size:15px}input[type=range]{width:100%;height:32px;accent-color:#ffd23f;margin:4px 0 0}
+.g{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.g>*{flex:1 1 120px}
+:lang(ja){font-family:"Yu Gothic UI","Hiragino Sans",sans-serif}:lang(ko){font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}:lang(zh-TW){font-family:"Microsoft JhengHei UI","PingFang TC",sans-serif}
+</style><link rel="stylesheet" href="/app.css"><script src="/app.js"></script>
+<header><div class="w"><div><h1 id="h"></h1><p id="s"></p></div><button id="back" type="button"></button></div></header>
+<main class="w"><p id="err" role="alert"></p><p id="none" hidden></p><div id="all"></div></main>
+<script>
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},PH=document.documentElement.dataset.phone!=null;let L={},s,sure='';const f=(k,...a)=>(L[k]||k).replace(/\{(\d)\}/g,(_,i)=>a[i]);
+const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+async function drop(id){$('err').textContent='';try{const j=await(await fetch('/drive/drop',{method:'POST',headers:{'X-Kit':'1'},body:JSON.stringify({id})})).json();if(j.error)$('err').textContent=j.error;else await load()}catch(e){$('err').textContent=L.lost}}
+function film(o,a){let i=0,t=0;const n=o.shots.length,fg=el('figure'),fr=el('span','f'),m=el('img'),dot=el('i'),cap=el('div','cap'),r=el('input'),g=el('div','g'),b=el('button','',L.dr_back),p=el('button','main',L.dr_play),x=el('button','',L.dr_next);r.type='range';r.min=0;r.max=n-1;r.value=0;r.setAttribute('aria-label',o.goal);fr.append(m,dot);fg.append(fr);cap.setAttribute('aria-live','polite');
+ const at=k=>{i=Math.max(0,Math.min(n-1,k));const q=o.shots[i];m.src='/drive/pic/'+o.id+'/'+q.f;m.alt=q.text;dot.hidden=!q.at;if(q.at){dot.style.left=q.at[0]*100+'%';dot.style.top=q.at[1]*100+'%'}cap.replaceChildren(q.text||'',el('span','',(i+1)+' / '+n+', '+clock(q.t)+(q.win?', '+q.win:'')));r.value=i;b.disabled=!i;x.disabled=i==n-1},halt=()=>{clearInterval(t);t=0;p.textContent=L.dr_play};
+ p.onclick=()=>{if(t)return halt();if(i==n-1)at(0);p.textContent=L.dr_halt;t=setInterval(()=>i<n-1?at(i+1):halt(),1300)};b.onclick=()=>{halt();at(i-1)};x.onclick=()=>{halt();at(i+1)};r.oninput=()=>{halt();at(+r.value)};[b,p,x].forEach(q=>q.type='button');g.append(b,p,x);a.append(fg,cap,r,g);at(0)}
+function draw(){$('none').hidden=!!s.drives.length;$('all').replaceChildren(...s.drives.map(o=>{const a=el('article');a.append(el('h2','',o.goal),el('small','',f('dr_sum',new Date(o.t*1000).toLocaleString(document.documentElement.lang,{dateStyle:'medium',timeStyle:'short'}),o.n,Math.max(1,Math.round(o.sec/60)),o.used)+' '+L['dr_h_'+o.how]));if(o.said)a.append(el('p','',o.said));if(o.shots.length)film(o,a);
+ if(!PH){const g=el('div','g'),n=el('button','',L.ai_drop);n.type='button';n.onclick=()=>{if(sure!=o.id){sure=o.id;n.textContent=L.po_sure;setTimeout(()=>{if(sure==o.id){sure='';n.textContent=L.ai_drop}},5000);return}sure='';drop(o.id)};g.append(n);a.append(g)}return a}))}
+async function load(){try{s=await(await fetch('/drive/list')).json();draw()}catch(e){$('err').textContent=L.lost}}
+(async()=>{L=await(await fetch('/words')).json();document.documentElement.lang=L._code;document.title=L.dr_list;for(const[i,k]of Object.entries({h:'dr_list',s:'dr_list_s',back:'b_chat',none:'dr_none'}))$(i).textContent=L[k];$('back').onclick=()=>location='/';await load()})();
+</script></html>

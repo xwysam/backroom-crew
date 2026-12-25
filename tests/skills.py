@@ -52,7 +52,7 @@ try:
                 g.wait_for_timeout(150)
             return False
         sw=lambda n:g.locator(f'.sw[aria-label="{n}"]').first; state=lambda n:sw(n).get_attribute("aria-checked")=="true"
-        g.goto(U); g.click("#skills"); check("the page opens from the desk",ready(lambda:g.locator("#able .a").count()==4)); g.wait_for_timeout(300); g.screenshot(path=O/"skills.png",full_page=True)
+        g.goto(U); g.click("#skills"); check("the page opens from the desk",ready(lambda:g.locator("#able .a").count()==6)); g.wait_for_timeout(300); g.screenshot(path=O/"skills.png",full_page=True)
         check("useful skills are on, special ones are off",state("PDF") and state(L["sk"]["maps"][0]) and g.locator("#on li").count()==len(able.GOOD)); g.click("#more summary"); check("the others wait below",not state("github") and g.locator("#more li").count()>12); check("nothing for other systems","apple-notes" not in g.inner_text("body"))
         check("pictures need an AI that can draw",sw(L["sk_img"][0]).is_disabled() and "ChatGPT" in g.inner_text("#able"))
         t=ask("Hello"); check("the AI knows the user's own date",time.strftime("%Y-%m-%d, for the user") in t); check("the AI knows the skills that are on","skill_view" in t and "microsoft-office" in t); check("and not the ones that are off","systematic-debugging" not in t and "image_generate" not in t)

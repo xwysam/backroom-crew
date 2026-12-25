@@ -47,7 +47,7 @@ function draw(){
  if(step==4)test();
  if(step==5)cards()}
 async function home(){s=await get('/setup/state');if(step)return;ai=s.kit.which||'';card=name='';const c=s.cards[s.kit.card]||s.cards.general,row=(t,now,x,fn)=>{const b=pick(t,x,null,fn);if(now)b.prepend(el('em','',now));return b};
- page(L.settings,L.set_s,row(L.set_lang,s.langs[s.kit.lang],'',()=>show(1)),row(L.set_ai,label(),'',()=>show(2)),row(L.set_who,s.kit.name||c.name,L.set_who_s,()=>show(5)),row(L.ai_t,'',L.set_ais_s,()=>location='/ai'),row(L.mv_t,'',L.mv_set,()=>location='/move'));$('h').focus()}
+ page(L.settings,L.set_s,row(L.set_lang,s.langs[s.kit.lang],'',()=>show(1)),row(L.set_ai,label(),'',()=>show(2)),row(L.set_who,s.kit.name||c.name,L.set_who_s,()=>show(5)),row(L.ai_t,'',L.set_ais_s,()=>location='/ai'),row(L.mv_t,'',L.mv_set,()=>location='/move'),...(s.own||[]).map(x=>row(x.name,'',x.about,()=>location=x.path)));$('h').focus()}
 async function login(){page(L['g3_'+ai],'',el('div','wait'),el('p','',L.login_open));if(await send('login',{kind:ai}))watch();else next(L.login_retry,login)}
 function watch(){clearInterval(timer);let shown='';const t=async()=>{const d=(await get('/setup/state')).login;if(step!=3||d.kind!=ai)return;if(d.state=='ok')return show(4);const sig=d.state+d.url+d.code;if(sig==shown)return;shown=sig;
   if(d.state=='wait'){const x=[el('div','wait'),list(L.login_how)];if(d.code)x.push(el('p','note',L.login_code),el('p','code',d.code));if(d.url)x.push(link(L.login_link,d.url,''));x.push(el('p','note',L.login_safe));page(L['g3_'+ai],'',...x)}

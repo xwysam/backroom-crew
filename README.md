@@ -115,12 +115,24 @@ goal ──► plan ──► do ──► self-check ──► independent chec
 - **Commands:** run programs and scripts on Windows.
 - **Mouse and keyboard (experimental):** look at your windows, click and type in ordinary programs. You watch the window it works in and its pointer on the big screen. Off until you switch it on, and it asks first.
 
+**Just say it (new)**
+- The lead knows the whole desk and arranges it for you: "put a clock on the right", "add a member who is good at numbers", "every morning at eight, tell me what is in my calendar".
+- What only you can give, such as a login or a file, is asked for before the work, one button each.
+
+**Your mail, calendar and services (new)**
+- Connect mail with an app password, calendars, and services such as Notion, Canva or Todoist through their own login pages. If a job needs something else, the lead looks for a connection by itself, first in a checked list, then in the public directory.
+- Reading goes by itself. Sending a mail or changing something always asks you.
+
+**Films from your pictures and clips (new)**
+- Camera moves, a voice, subtitles and music, made on your computer for free. Shots that really move are made by a company, only after you have seen the price and said yes.
+- Posts are prepared so that you only copy and save. Posting in your own browser is possible, but off: websites may not allow it and can limit your account.
+
 **Pick your own skills**
 - A skill is a set of instructions for one kind of work, such as Word and Excel files, PDFs or posters. Switch on what you need; the crew picks the right one for each job.
 - Skills made by other people work too, in the common `SKILL.md` format of Claude Code, Codex and Hermes. Search for one, paste a GitHub address, or take over skills that other assistants already have on your computer.
 - Every skill is scanned and shown to you before it is added. One that looks dangerous is refused. A scan does not catch everything, so add only skills whose author you trust.
 
-**Bring your memory along (new)**
+**Bring your memory along**
 - Already have habits and projects in Claude or ChatGPT? The first screen asks whether you want them here: "Bring it over" or "Don't bring it". You decide.
 - Three ways: let it find what Claude Code and Codex keep on this computer, drop in the ZIP you exported, or paste an answer from the assistant itself.
 - You see everything first and tick what comes over. One switch turns it off without losing it, and you can remove it at any time.
@@ -194,7 +206,7 @@ While it works, the bar at the top always tells you what is going on:
 | Orange | It may be stuck, or something went wrong |
 | Green | Done |
 
-Finished files are in `Documents\Backroom Crew`. Next time, double-click **Backroom Crew** on the desktop. To update, run the newest installer: your chats and settings stay.
+Finished files are in `Documents\Backroom Crew`. Next time, double-click **Backroom Crew** on the desktop. When there is a new version, the home page offers it: one press, and your chats and settings stay. (From 0.5.0 or older, install the new version by hand once.)
 
 ## Which AI can I use?
 
@@ -220,6 +232,9 @@ The AI itself runs at the company you choose. Only the app, your files and your 
 - What you bring over from another assistant is copied to `%LOCALAPPDATA%\BackroomCrew\home\brought`. While the switch is on, your habits go to the AI you connected with each message, and project notes when a job needs them. Known kinds of keys and passwords are hidden, but look through the list before you bring it over.
 - Your key is stored in plain text in `%LOCALAPPDATA%\BackroomCrew\home\.env`. Anyone who can use your Windows account can read it.
 - Pictures, scans, recordings and videos are prepared on your computer. The listening program ([whisper.cpp](https://github.com/ggml-org/whisper.cpp), about 200 MB) is downloaded only when you press Install; the sound itself is never sent. The pictures and the text your AI looks at do go to its company.
+- Mail passwords are encrypted for your Windows account and never shown to the AI. Mails, events and pages the lead reads for you do go to the AI company you connected. To look for a service, a few search words go to the public MCP directory.
+- Messages on the phone travel through the free service [ntfy](https://ntfy.sh) and are off until you switch them on. They say only that something is ready, unless you allow more.
+- Updates come from the releases of this project and are taken only with a valid signature.
 - The desk listens only on your own computer (`127.0.0.1`). Only after you turn on Phone can a phone on the same network that has scanned the code come in.
 - The helper is told to work in `Documents\Backroom Crew`. **This is an instruction, not a wall.** It can run commands with your Windows account. Commands the engine considers risky wait for your OK, but no filter catches everything. Do not give it access to anything you cannot afford to lose, and keep backups.
 
@@ -241,8 +256,8 @@ The AI itself runs at the company you choose. Only the app, your files and your 
 
 Plans, not promises:
 
-- Scheduled jobs.
 - A signed installer.
+- A version for the Mac.
 
 Have an idea? [Open an issue](https://github.com/xwysam/backroom-crew/issues).
 
@@ -256,7 +271,10 @@ Backroom Crew is young and changes quickly. What each version brought is in the 
 - Mouse and keyboard control uses Hermes's own driver, [cua-driver](https://github.com/trycua/cua), which is downloaded only when you switch it on. It is experimental, so please report what you see. Watch it while it works, and do not use it for banking, passwords or anything you cannot undo.
 - A video is seen as at most 54 still pictures, so quick movements can be missed. Speech written down from a recording can have wrong names and numbers. Scans and pictures are read by Windows itself, in the languages installed there.
 - Bringing memory over was tested with files built after the known export formats, not yet with a real export from ChatGPT or Claude.
-- Windows only. No scheduled tasks yet.
+- Jobs at a certain time run only while the computer and the app are on. What was missed is said, not made up for in secret.
+- Outlook and Hotmail mail cannot be connected yet, because Microsoft does not allow app passwords there. The calendar works.
+- The voice in films is the one built into Windows and sounds less natural than a person.
+- Windows only.
 
 ## Remove it
 

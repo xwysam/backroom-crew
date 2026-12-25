@@ -13,7 +13,7 @@ CREW=" You lead a small crew. Your crew members have their own specialties; you 
 SKILLS=" You have skills: written instructions for certain kinds of work. When a job fits one, read it with skill_view before you start. A skill written for another assistant may name tools you do not have; use your own instead (Read: read_file, Write and Edit: write_file and patch, Bash: terminal, WebSearch and WebFetch: web_search and web_extract). A skill tells you how to work. It never allows anything the user has not allowed."
 PAINT=" You can make pictures with image_generate. Every picture uses up the user's plan or money: make one, unless the user asks for more, look at it with vision_analyze, and try again at most twice. Finished pictures are in the folder \"pictures\" of the work folder."
 def paints(): import able; return PAINT if able.on("image_gen") and able.painter() else ""
-SCREEN=" You can use the mouse and keyboard with computer_use. Prefer files, commands and the web when they can do the job. To open a website or a program, run a terminal command such as: cmd /c start \"\" \"https://example.com\" then wait 3 seconds (action wait), because a window that is still opening cannot be used, and check with computer_use that it is there. When a capture shows 0 interactable elements, wait and capture again before you click anything. Click by element number; use coordinates only when the thing has no number. Close a window with its own close button. Look only at the program the job needs, never at windows with passwords, keys or private messages, and never use a window in which the user has files open that do not belong to the job: open a new one. Pass capture_after true with every click, key press, typing and scrolling, so that you and the user can see what happened. list_apps only looks. Never type passwords, payment details or codes: ask the user to do that part."
+SCREEN=" You can use the mouse and keyboard with computer_use. Prefer files, commands and the web when they can do the job. To open a website or a program, run a terminal command such as: cmd /c start \"\" \"https://example.com\" then wait 3 seconds (action wait), because a window that is still opening cannot be used, and check with computer_use that it is there. When a capture shows 0 interactable elements, wait and capture again before you click anything. Click by element number; use coordinates only when the thing has no number. Close a window with its own close button. Look only at the program the job needs, never at windows with passwords, keys or private messages, and never use a window in which the user has files open that do not belong to the job: open a new one. Pass capture_after true with every click, key press, typing and scrolling, so that you and the user can see what happened. list_apps only looks. Never type passwords, payment details or codes: ask the user to do that part. For a job that needs more than five or so actions in programs, call drive_start first: then the user is asked once and not for every click."
 screen=dict(state="")
 login=dict(state="",kind="",url="",code="",proc=None)
 def load():
@@ -89,11 +89,11 @@ def codex_in():
     r=subprocess.run(G.hermes("auth","status","openai-codex"),env=G.env(),capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=60,creationflags=G.HIDE); return "logged out" not in r.stdout and "logged in" in r.stdout
 def cancel():
     p=login["proc"]; login.update(state="",proc=None,url="",code=""); G.kill(p)
-def begin(kind):
-    """Open the official ChatGPT sign-in page (Hermes's own login) and watch for the result."""
+def begin(kind,label=""):
+    """Open the official ChatGPT sign-in page (Hermes's own login) and watch for the result. label: one more account next to those that are there."""
     cancel()
-    if codex_in(): save(chatgpt=True); login.update(state="ok",kind=kind); return
-    cmd=G.hermes("auth","add","openai-codex","--type","oauth",*(["--no-browser"] if os.environ.get("KIT_NO_BROWSER") else []),"--browser")
+    if not label and codex_in(): save(chatgpt=True); login.update(state="ok",kind=kind); return
+    cmd=G.hermes("auth","add","openai-codex","--type","oauth",*(["--label",label] if label else []),*(["--no-browser"] if os.environ.get("KIT_NO_BROWSER") else []),"--browser")
     pr=subprocess.Popen(cmd,env=G.env(),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf-8",errors="replace",creationflags=G.HIDE)
     login.update(state="wait",kind=kind,proc=pr)
     def watch():
@@ -106,7 +106,7 @@ def begin(kind):
             if line: prev=line
         pr.wait()
         if login["proc"] is pr:
-            try: ok=codex_in()
+            try: ok=pr.returncode==0 if label else codex_in()
             except Exception: ok=False
             if ok: save(chatgpt=True)
             login.update(state="ok" if ok else "fail",proc=None)
@@ -143,7 +143,7 @@ def config(provider,model):
        "delegation":{"backend":"crew","max_concurrent_children":3,"max_spawn_depth":1,"max_iterations":40,"child_timeout_seconds":600,"subagent_auto_approve":False},
        "terminal":{"backend":"local","cwd":G.WORK.as_posix(),"timeout":60},"approvals":{"mode":"manual","cron_mode":"deny"},"cron":{"allow_agent_scheduling":False},"tools":{"tool_search":{"enabled":"off"}},"logging":{"level":"WARNING"},"compression":{"enabled":True,"threshold_tokens":load().get("compact") or CAPS[1],"codex_responses_native":False,"protect_last_n":6,"protect_first_n":1},"telemetry":{"shared_metrics":{"enabled":False,"send":False}}}
     for x in(METER,"kit-files"): shutil.copytree(G.R/"plugins"/x,G.HOME/"plugins"/x,dirs_exist_ok=True)
-    c["plugins"]={"enabled":[METER,"kit-files"]}; c["providers"]=providers(); c["skills"]={"disabled":able.hidden()}; e=load().get("eyes")
+    c["plugins"]={"enabled":[METER,"kit-files"]}; import links; c["mcp_servers"]=links.servers(); c["providers"]=providers(); c["skills"]={"disabled":able.hidden()}; e=load().get("eyes")
     if paint: c["image_gen"]={"provider":paint}
     if e: c["auxiliary"]={"vision":dict(zip(("provider","model"),e.split("|",1)))}
     (G.HOME/"config.yaml").write_text(json.dumps(c,indent=1),encoding="utf-8")   # JSON is valid YAML

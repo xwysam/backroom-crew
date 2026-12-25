@@ -1,5 +1,5 @@
 // The app window. It needs Microsoft's WebView2 component, which is part of Windows 11 and most Windows 10 computers.
-using System; using System.Diagnostics; using System.Drawing; using System.IO; using System.Linq; using System.Runtime.InteropServices; using System.Threading.Tasks; using System.Windows.Forms; using Microsoft.Web.WebView2.Core; using Microsoft.Web.WebView2.WinForms;
+using System; using System.Net; using System.Text; using System.Threading; using System.Diagnostics; using System.Drawing; using System.IO; using System.Linq; using System.Runtime.InteropServices; using System.Threading.Tasks; using System.Windows.Forms; using Microsoft.Web.WebView2.Core; using Microsoft.Web.WebView2.WinForms;
 // The app window: our own bar, no address line, and an icon next to the clock. The pages inside come from the desk on this computer.
 class Desk : Form {
   readonly WebView2 web = new WebView2(); readonly string url, dir, work; readonly Action<string, string> note; public bool Leaving; bool ready;
@@ -43,4 +43,29 @@ class Desk : Form {
       ready = true; }
     web.CoreWebView2.Navigate(url + page); }
   public void Front() { if (!Visible) Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); BringToFront(); }
+}
+// While the lead uses the computer: one line, pause and stop, on top of all windows. It never takes the focus, and pictures of the screen do not show it.
+class Rail : Form {
+  readonly string url; readonly Label text = new Label(); readonly Button hold = new Button(), stop = new Button(); readonly System.Windows.Forms.Timer clock = new System.Windows.Forms.Timer(); bool asking; string code = ""; bool held;
+  [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr h, uint a);
+  protected override bool ShowWithoutActivation { get { return true; } }
+  protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80 | 0x8; return p; } }
+  public Rail(string url) {
+    this.url = url; Text = "Backroom Crew"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; BackColor = Color.FromArgb(28, 80, 56); ForeColor = Color.White; Font = new Font("Microsoft YaHei UI", 11f);
+    AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96, 96); ClientSize = new Size(640, 52); text.SetBounds(16, 4, 388, 44); text.TextAlign = ContentAlignment.MiddleLeft; text.AutoEllipsis = true; hold.SetBounds(412, 7, 106, 38); stop.SetBounds(526, 7, 106, 38);
+    foreach (var b in new[] { hold, stop }) { b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.ForeColor = Color.White; b.TabStop = false; } hold.BackColor = Color.FromArgb(52, 112, 84); stop.BackColor = Color.FromArgb(150, 52, 36);
+    hold.Click += delegate { Tell("drive/hold", held ? "{\"on\":false}" : "{\"on\":true}"); }; stop.Click += delegate { Tell("stop", "{}"); }; Controls.AddRange(new Control[] { text, hold, stop });
+    var h = Handle; clock.Interval = 1000; clock.Tick += delegate { Look(); }; clock.Start(); }
+  protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); try { SetWindowDisplayAffinity(Handle, 0x11); } catch { } }
+  void Look() {
+    if (asking) return; asking = true;
+    ThreadPool.QueueUserWorkItem(delegate { var t = ""; try { var q = (HttpWebRequest)WebRequest.Create(url + "drive/bar"); q.Proxy = null; q.Timeout = 3000; using (var r = q.GetResponse()) using (var s = new StreamReader(r.GetResponseStream(), Encoding.UTF8)) t = s.ReadToEnd(); } catch { }
+      try { BeginInvoke((Action)(() => { asking = false; Draw(t); })); } catch (InvalidOperationException) { } }); }
+  void Draw(string t) {
+    var p = t.Split('\n'); if (p.Length < 5) { if (Visible) Hide(); return; }
+    if (code != p[3]) { code = p[3]; Font = new Font(code == "ja" ? "Yu Gothic UI" : code == "ko" ? "Malgun Gothic" : code == "zh-TW" ? "Microsoft JhengHei UI" : "Microsoft YaHei UI", 11f); }
+    text.Text = p[0]; hold.Text = p[1]; stop.Text = p[2]; held = p[4] == "hold"; BackColor = p[4] == "" ? Color.FromArgb(28, 80, 56) : Color.FromArgb(98, 74, 22);
+    if (!Visible) { var a = Screen.PrimaryScreen.WorkingArea; Location = new Point(a.X + (a.Width - Width) / 2, a.Y + 8); Show(); } }
+  void Tell(string way, string body) {
+    ThreadPool.QueueUserWorkItem(delegate { try { var q = (HttpWebRequest)WebRequest.Create(url + way); q.Method = "POST"; q.Proxy = null; q.Timeout = 8000; q.ContentType = "application/json"; q.Headers["X-Kit"] = "1"; var b = Encoding.UTF8.GetBytes(body); using (var s = q.GetRequestStream()) s.Write(b, 0, b.Length); using (q.GetResponse()) { } } catch { } }); }
 }

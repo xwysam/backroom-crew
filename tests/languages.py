@@ -24,6 +24,7 @@ with S.sync_playwright() as p:
                 if g.locator("#tour .go").inner_text()==S.setup.guide("x")["end"]: break
                 g.click("#tour .go")
             g.click("#tour .go"); g.goto(U+"setup"); g.wait_for_timeout(700); H("set"); g.evaluate("set=false;show(1)"); H("1"); g.click(".pick[aria-pressed=true]"); H("2"); g.click("#b>.pick:nth-child(2)"); H("3"); g.evaluate("show(5)"); H("5"); g.evaluate("set=true;show(5)"); H("set-5")
+            g.goto(f"{U}#{c}"); g.wait_for_timeout(500); X=lambda k:g.evaluate("k=>posting({id:k,kind:k,site:'Facebook',url:'',where:'My shop',title:'Rain',text:'It rains.',pics:[],times:3,same:true})",k); X("on"); H("post-on"); X("post"); H("post"); X("drive"); H("drive"); X("aion"); H("ai-on"); X("ai"); H("ai"); g.evaluate("(d=>d.scrollWidth>d.clientWidth+1)(document.getElementById('po'))") and bad.append((l,w,"post too wide")); g.goto(U+"skills"); g.wait_for_timeout(600); H("skills"); S.panel.post.D["posts"]=[dict(id="a",site="TikTok",where="My shop",title="Rain",text="It rains.",pics=["no.mp4"],sent=""),dict(id="b",site="小红书",where="",title="",text="x",pics=[],sent="2026-12-25")]; g.goto(U+"posts"); g.wait_for_selector("article"); H("posts"); "po_" in g.inner_text("main") and bad.append((l,"posts: a text is missing"))
             if g.evaluate("document.documentElement.lang")!=S.setup.words(l)["_code"]: bad.append((l,"page language"))
             g.close()
     b.close()

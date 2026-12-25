@@ -2,7 +2,7 @@
 import importlib.util, json, os, sys, tempfile, types
 from pathlib import Path
 R=Path(__file__).resolve().parent.parent; T=Path(tempfile.mkdtemp(prefix="crew-private-")); sys.modules["hermes_constants"]=types.SimpleNamespace(get_hermes_home=lambda:T); bad=[]
-s=importlib.util.spec_from_file_location("meter",R/"plugins"/"kit-meter"/"__init__.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
+s=importlib.util.spec_from_file_location("meter",R/"plugins"/"kit-meter"/"__init__.py"); m=importlib.util.module_from_spec(s); sys.modules["meter"]=m; s.loader.exec_module(m)
 def check(n,ok): print("ok  " if ok else "FAIL",n); ok or bad.append(n)
 def cap(title,*tabs):
     f=T/f"computer_use_{os.urandom(4).hex()}.png"; f.write_bytes(b"x"); x=f"capture mode=som 1200x700 app=Notepad.exe window={title!r}\\n9 interactable element(s):\\n  (shareable screenshot saved to {f})\\n"+"\\n".join(f"  #{i} TabItem '{n}' @ (1, 2, 3, 4)" for i,n in enumerate(tabs))

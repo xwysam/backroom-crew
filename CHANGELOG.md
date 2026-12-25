@@ -1,5 +1,23 @@
 # What is new
 
+## 0.6.0 (2026-12-25)
+
+- **Update with one press.** When there is a new version, the home page says so. Press the button or tell the lead; your chats, files, accounts and settings stay. Every version is signed, a changed file is refused, and a version that does not start gives way to the one before. From 0.5.0 you install this one by hand, one last time.
+- **Say it, and the lead arranges it.** Widgets, crew members, flow charts, AIs, settings, pages: the lead changes them for you. It asks before it deletes something or switches an ability on.
+- **What only you can give comes first.** A login, a file or a choice is asked for before the work starts, one button each. Then the job goes on by itself.
+- **Accounts.** Connect mail (Gmail, iCloud, QQ, NetEase and others with an app password), calendars, and services such as Notion, Canva or Todoist through their own login pages. When something is missing, the lead looks in a checked list and in the public directory by itself. Reading goes by itself; sending a mail or changing something asks you.
+- **At a certain time.** "Every morning at eight, tell me…" Reminders cost nothing; jobs have a limit on what they may use. Works while the computer and the app are on.
+- **Films.** Pictures and clips become a finished video with camera moves, a voice, subtitles and music, free and on your computer. Shots that really move are made by a company, after you have seen the price and said yes.
+- **Posting.** The lead writes the words and prepares the pictures; you copy and save them, on the desk or on the phone. If you switch it on, it can also post in your own browser. Websites may not allow this and can limit your account, so it is off, says so, and shows every single post first.
+- **Gemini and Meta Muse on their own websites**, also off until you accept the same risk.
+- **Longer jobs with mouse and keyboard.** One yes to a goal and its steps, then it works on, asks again before it pays, sends or deletes, waits when you touch the mouse, and keeps a replay on your computer.
+- **Widgets.** Put clocks, lists, links, notes and more wherever you like, or start from a template.
+- **A large flow chart** you can build yourself: drag members in, write in the step, pull the lines, zoom, undo.
+- **Your phone.** A new home page with small screens, a message when something is ready or waits for you (off until you switch it on), and an icon of its own.
+- **Several ChatGPT accounts.** When the limit of one is used up, the next takes over. Whether you may use several is a matter between you and OpenAI; the page says so before you add one.
+- The lead remembers what you tell it to remember, and finds things in earlier conversations.
+- **Install with one line** in PowerShell, see the introduction.
+
 ## 0.5.0 (2026-12-24)
 
 - Bring your memory over: habits, projects and chats from Claude and ChatGPT. It finds what Claude Code and Codex keep on this computer, reads an exported ZIP, or takes an answer you paste. You see everything first, choose what comes over, and can take it back. The first screen asks once whether you want it at all, and one switch decides whether the AI uses it.

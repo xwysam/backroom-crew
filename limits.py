@@ -4,7 +4,32 @@ from concurrent.futures import ThreadPoolExecutor
 def ask(url,key):
     with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+key,"Accept":"application/json"}),timeout=15) as r: return json.load(r)
 def money(x,c): return dict(left=round(float(x),2),cur=c)
+def pool():
+    """Every ChatGPT account that is signed in, the one that is used first in front. Only looks: nothing is renewed."""
+    import base64, hashlib
+    from agent.credential_pool import load_pool
+    from agent.account_usage import fetch_account_usage
+    def seat(e):
+        d=dict(id=e.id,label=e.label or "",who="",mail="",plan="",windows=[])
+        try:
+            t=e.runtime_api_key.split(".")[1]; c=json.loads(base64.urlsafe_b64decode(t+"="*(-len(t)%4))); d["who"]=hashlib.sha256(str((c.get("https://api.openai.com/auth") or {}).get("chatgpt_account_id") or t).encode()).hexdigest()[:10]
+            m=str((c.get("https://api.openai.com/profile") or {}).get("email") or ""); d["mail"]=m[:2]+"***"+m[m.index("@"):] if "@" in m else ""
+        except Exception: pass
+        try:
+            s=fetch_account_usage("openai-codex",api_key=e.runtime_api_key,read_only=True)
+            if s: d.update(plan=s.plan or "",windows=[dict(name=w.label,used=float(w.used_percent),reset=w.reset_at.timestamp() if w.reset_at else 0) for w in s.windows if w.used_percent is not None])
+        except Exception as x: print("seat",type(x).__name__,file=sys.stderr)
+        return d
+    with ThreadPoolExecutor(4) as t: return list(t.map(seat,sorted(load_pool("openai-codex").entries(),key=lambda e:e.priority)))
 def one(p):
+    if p=="openai-codex":
+        try: seats=pool()
+        except Exception as x: print("pool",type(x).__name__,file=sys.stderr); seats=[]
+        if len(seats)>1:   # what counts is the account in use: the first one that is not used up
+            s=next((s for s in seats if s["windows"] and all(w["used"]<100 for w in s["windows"])),seats[0]); return dict(plan=s["plan"],windows=s["windows"],seats=seats)
+        r=ask_one(p); return dict(r or dict(windows=[]),seats=seats) if seats else r
+    return ask_one(p)
+def ask_one(p):
     try:
         if p=="deepseek": return dict(windows=[],**money(*[(b["total_balance"],b["currency"]) for b in ask("https://api.deepseek.com/user/balance",os.environ["DEEPSEEK_API_KEY"])["balance_infos"]][0]))
         if p=="kimi-coding-cn": return dict(windows=[],**money(ask("https://api.moonshot.cn/v1/users/me/balance",os.environ["KIMI_CN_API_KEY"])["data"]["available_balance"],"CNY"))

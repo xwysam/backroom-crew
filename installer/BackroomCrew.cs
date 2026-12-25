@@ -1,7 +1,7 @@
 // Backroom Crew: one window that installs everything for this user only, then starts and stops the desk.
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.Globalization; using System.IO; using System.IO.Compression;
 using System.Linq; using System.Net; using System.Reflection; using System.Runtime.CompilerServices; using System.Runtime.InteropServices; using System.Text; using System.Text.RegularExpressions; using System.Threading; using System.Web.Script.Serialization; using System.Windows.Forms;
-[assembly: AssemblyTitle("Backroom Crew")] [assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyTitle("Backroom Crew")] [assembly: AssemblyVersion("0.6.0.0")]
 class App : Form {
   static string Env(string k, string d) { var v = Environment.GetEnvironmentVariable(k); return string.IsNullOrEmpty(v) ? d : v; }
   static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -24,7 +24,7 @@ class App : Form {
   // The official installer's own steps. "products" is left out on purpose: it changes the user's PATH, which the desk does not need.
   static readonly string[] Steps = { "prerequisites", "repository", "venv", "python-deps" };
   readonly Label head = new Label(), text = new Label(); readonly ProgressBar bar = new ProgressBar(); readonly Button main = new Button(), files = new Button(), link = new Button(); readonly ComboBox lang = new ComboBox();
-  string state = "hello", why = ""; int step = 0; DateTime began; Process panel, stage; bool closing; readonly System.Windows.Forms.Timer clock = new System.Windows.Forms.Timer();
+  internal static bool Auto, Back; string state = "hello", why = ""; int step = 0; DateTime began; Process panel, stage; bool closing; readonly System.Windows.Forms.Timer clock = new System.Windows.Forms.Timer();
 
   App() {
     Font = new Font("Microsoft YaHei UI", 11f); BackColor = Color.FromArgb(13, 32, 39); ForeColor = Color.FromArgb(232, 242, 241); AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96, 96);
@@ -35,7 +35,7 @@ class App : Form {
     foreach (var b in new[] { files, link }) Paint(b, Color.FromArgb(27, 62, 73), ForeColor);
     files.Click += delegate { Directory.CreateDirectory(Work); Process.Start("explorer.exe", "\"" + Work + "\""); }; link.Click += delegate { Open("setup#ai"); }; HandleCreated += delegate { try { int on = 1; DwmSetWindowAttribute(Handle, 20, ref on, 4); } catch { } }; lang.SelectedIndexChanged += delegate { Code = Lang.Keys.ElementAt(lang.SelectedIndex); Draw(); };
     Controls.AddRange(new Control[] { main, files, link, lang, head, text, bar }); AcceptButton = main; clock.Interval = 1000; clock.Tick += delegate { Tick(); }; clock.Start();
-    Shown += delegate { if (Installed() && Same()) Go(); }; FormClosing += Bye; Draw();
+    Shown += delegate { if (Installed() && (Same() || Auto)) Go(); }; FormClosing += Bye; Draw();
   }
   [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
   static new void Paint(Button b, Color back, Color fore) { b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.BackColor = back; b.ForeColor = fore; }
@@ -51,12 +51,12 @@ class App : Form {
   static bool Same() { var f = Path.Combine(Dir, "version.txt"); return File.Exists(f) && File.ReadAllText(f).Trim() == Stamp(); }
   static bool Alive() { try { var q = (HttpWebRequest)WebRequest.Create(Url + "words"); q.Timeout = 1500; q.Proxy = null; using (var r = q.GetResponse()) return true; } catch { return false; } }
   // The desk opens in a window of its own. A computer without WebView2 gets it in the browser, as before.
-  Form desk; NotifyIcon tray; bool told, loader; string old = "";
+  Form desk, rail; NotifyIcon tray; bool told, loader; string old = "";
   void Open(string page) { if (InvokeRequired) { BeginInvoke((Action)(() => Open(page))); return; } if (closing) return; if (Env("BC_BROWSER", "") != "") { Browse(page); return; } try { Window(page); } catch (Exception e) { Plain(page, e); } }
   void Plain(string page, Exception e) { try { File.AppendAllText(Path.Combine(Dir, "install-log.txt"), "\nwindow: " + e.GetType().Name + " " + e.Message + "\n"); } catch { } if (desk != null) desk.Hide(); Show(); Browse(page); }
   [MethodImpl(MethodImplOptions.NoInlining)] async void Window(string page) {
     try {
-      if (desk == null || desk.IsDisposed) { if (!loader) Microsoft.Web.WebView2.Core.CoreWebView2Environment.SetLoaderDllFolderPath(Path.Combine(Dir, "app", Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") == "ARM64" ? "arm64" : "x64")); loader = true; desk = new Desk(Url, Dir, Work, Say); desk.VisibleChanged += delegate { Tray(); }; }
+      if (desk == null || desk.IsDisposed) { if (!loader) Microsoft.Web.WebView2.Core.CoreWebView2Environment.SetLoaderDllFolderPath(Path.Combine(Dir, "app", Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") == "ARM64" ? "arm64" : "x64")); loader = true; desk = new Desk(Url, Dir, Work, Say); desk.VisibleChanged += delegate { Tray(); }; if (rail == null) rail = new Rail(Url); }
       var d = (Desk)desk; var go = d.Visible || page != "" || old == "" || panel == null || old != panel.Id.ToString(); d.Front(); Hide(); Tray(); if (go) { old = panel == null ? "" : panel.Id.ToString(); await d.Go(page); } }
     catch (Exception e) { Plain(page, e); } }
   void Tray() {
@@ -87,13 +87,18 @@ class App : Form {
     try {
       if (!Installed() || !Same()) { Unpack(); if (Python() == null || Directory.Exists(Path.Combine(Dir, "engine")) && !File.Exists(Path.Combine(Dir, "engine-ready.txt"))) Engine(); Shortcuts(); File.WriteAllText(Path.Combine(Dir, "version.txt"), Stamp()); }
       if (closing) return; Set("start"); Start(); Set("run"); Open(""); }
-    catch (Exception e) { if (closing) return; try { File.AppendAllText(Path.Combine(Dir, "install-log.txt"), "\n" + e + "\n"); } catch { } why = e is Note ? e.Message : W("i_error") + " " + e.Message; Set("bad"); } }
+    catch (Exception e) { if (closing) return; try { File.AppendAllText(Path.Combine(Dir, "install-log.txt"), "\n" + e + "\n"); } catch { } if (Return()) return; why = e is Note ? e.Message : W("i_error") + " " + e.Message; Set("bad"); } }
+  // An update that does not start gives way to the version before, once.
+  bool Return() {
+    var f = Path.Combine(Dir, "update", "previous.exe"); if (!Auto || Back || !File.Exists(f)) return false;
+    try { Stop(panel); panel = null; File.WriteAllText(Path.Combine(Dir, "update", "failed.txt"), Stamp()); Process.Start(new ProcessStartInfo(f, "--update --back") { UseShellExecute = false }); BeginInvoke((Action)Quit); return true; } catch { return false; } }
+  static void Put(string from, string to) { for (int i = 0; ; i++) try { File.Copy(from, to, true); return; } catch (IOException) { if (i > 40) throw; Thread.Sleep(250); } }   // the version before may need a moment to let go of its file
   class Note : Exception { public Note(string m) : base(m) { } }
   void Unpack() {
     Directory.CreateDirectory(Dir); var root = Path.GetFullPath(Dir) + Path.DirectorySeparatorChar;
     using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("kit")) using (var z = new ZipArchive(s)) foreach (var e in z.Entries) {
       var to = Path.GetFullPath(Path.Combine(Dir, e.FullName)); if (e.Name == "" || !to.StartsWith(root)) continue; Directory.CreateDirectory(Path.GetDirectoryName(to)); e.ExtractToFile(to, true); }
-    var me = Path.Combine(Dir, "BackroomCrew.exe"); if (!string.Equals(Application.ExecutablePath, me, StringComparison.OrdinalIgnoreCase)) File.Copy(Application.ExecutablePath, me, true); }
+    var me = Path.Combine(Dir, "BackroomCrew.exe"); if (!string.Equals(Application.ExecutablePath, me, StringComparison.OrdinalIgnoreCase)) Put(Application.ExecutablePath, me); }
   void Engine() {
     var free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Dir))).AvailableFreeSpace; if (free < 6L << 30) throw new Note(W("i_space"));
     var log = Path.Combine(Dir, "install-log.txt"); var pin = File.ReadAllText(Path.Combine(Dir, "installer", "commit.txt")).Trim();
@@ -108,7 +113,7 @@ class App : Form {
     if (Python() == null) throw new Note(W("i_lost")); File.WriteAllText(Path.Combine(Dir, "engine-ready.txt"), DateTime.Now.ToString("s")); }
   // Only a convenience: a computer that refuses a shortcut still gets a working desk.
   static void Shortcuts() {
-    if (Env("BC_FRESH", "") != "") return;
+    if (Env("BC_FRESH", "") + Env("BC_DIR", "") != "") return;
     foreach (var d in new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.Programs })
       try { ShellLink.Save(Path.Combine(Environment.GetFolderPath(d), W("app") + ".lnk"), Path.Combine(Dir, "BackroomCrew.exe"), Dir); }
       catch (Exception e) { File.AppendAllText(Path.Combine(Dir, "install-log.txt"), "\nshortcut: " + e.Message + "\n"); } }
@@ -132,7 +137,8 @@ class App : Form {
       // A second start shows the window that is already open; a newer file offers to replace it.
       using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "BackroomCrew-show-" + Port)) using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, "BackroomCrew-quit-" + Port)) {
         if (args.Contains("--quit")) { if (!first) quit.Set(); return; }
-        if (!first) { if (Same() || MessageBox.Show(W("i_newer"), "Backroom Crew", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { show.Set(); return; }
+        App.Auto = args.Contains("--update"); App.Back = args.Contains("--back");
+        if (!first) { if (!App.Auto && (Same() || MessageBox.Show(W("i_newer"), "Backroom Crew", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)) { show.Set(); return; }
           quit.Set(); try { first = one.WaitOne(40000); } catch (AbandonedMutexException) { first = true; } if (!first) { MessageBox.Show(W("i_other"), "Backroom Crew"); return; } }
         try { var app = new App(); var h = app.Handle; new Thread(() => { try { while (true) { var n = WaitHandle.WaitAny(new WaitHandle[] { show, quit }); app.BeginInvoke((Action)(() => { if (n == 1) app.Quit(); else if (app.desk != null) app.Open(""); else { app.Show(); app.WindowState = FormWindowState.Normal; app.Activate(); } })); } } catch (InvalidOperationException) { } }) { IsBackground = true }.Start(); Application.Run(app); }
         finally { one.ReleaseMutex(); } } } }

@@ -1,0 +1,56 @@
+"""Jobs at a certain time, messages on the phone, and what the lead remembers by itself. No engine, no AI; the message service is played by this test."""
+import datetime as DT, importlib.util, json, os, shutil, sys, tempfile, threading, time, types
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+R=Path(__file__).resolve().parent.parent; O=R/"tests"/"out"; O.mkdir(exist_ok=True); T=Path(tempfile.mkdtemp(prefix="crew-times-")); bad=[]; sent=[]
+class Ntfy(BaseHTTPRequestHandler):
+    def do_POST(s): sent.append(json.loads(s.rfile.read(int(s.headers["Content-Length"])))); s.send_response(200); s.send_header("Content-Length","2"); s.end_headers(); s.wfile.write(b"{}")
+    def log_message(s,*a): pass
+threading.Thread(target=HTTPServer(("127.0.0.1",8909),Ntfy).serve_forever,daemon=True).start()
+os.environ.update(KIT_NTFY="http://127.0.0.1:8909",KIT_NO_TOUR="1",KIT_NO_BROWSER="1",KIT_HOME=str(T/"home"),KIT_WORK=str(T/"work"),KIT_PORT="8907",KIT_API_PORT="8747",KIT_DESK="8907",KIT_PHONE_HOST="127.0.0.1",HERMES_HOME=str(T/"home")); sys.path.insert(0,str(R))
+def check(n,ok): print("ok  " if ok else "FAIL",n,flush=True); ok or bad.append(n)
+import setup, panel, gateway, chats, board, hands, move, phone, plan, ring, times, need
+gateway.python=lambda:None; panel.restart=lambda *a:True; setup.config=lambda *a:None; panel.worker=lambda:None; lg=os.environ.get("SHOT_LANG","en"); setup.save(lang=lg,done=True,which="openrouter",provider="custom",model="stand-in",card="general",name="",tour=True); times.STEP=.1
+threading.Thread(target=panel.main,daemon=True).start(); U="http://127.0.0.1:8907/"; tr=panel.tr
+sp=importlib.util.spec_from_file_location("files",R/"plugins"/"kit-files"/"__init__.py"); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m); K={}; m.register(types.SimpleNamespace(register_hook=lambda *a:None,register_tool=lambda **k:K.update({k["name"]:k})))
+do=lambda *c:json.loads(K["desk_do"]["handler"](dict(changes=[json.dumps(x) for x in c]))); mind=lambda a,t,**k:json.loads(K["user_memory"]["handler"](dict(action=a,text=t,**k)))
+def until(f,s=8):
+    e=time.time()+s
+    while time.time()<e:
+        if f(): return True
+        time.sleep(.05)
+    return False
+at=lambda *a:DT.datetime(*a).timestamp(); D=lambda e,day,t,now:times.when(times.due(dict(every=e,day=day,at=t),now))
+try:
+    until(lambda:panel.serving,20); board.B["paused"]=True; c=chats.new("Talk"); work=lambda:panel.state(state="working",chat=c,task="Plan",start=time.time(),last=time.time(),run=""); rest=lambda:panel.state(state="done")
+    fri=at(2026,1,30,12,0); check("every day, today or tomorrow",D("day","","13:00",fri)=="2026-01-30 13:00" and D("day","","08:00",fri)=="2026-01-31 08:00"); check("workdays skip the weekend",D("workday","","08:00",fri)=="2026-02-02 08:00"); check("days of the week",D("week",[2,6],"09:30",fri)=="2026-02-01 09:30"); check("the 31st is the last day of a short month",D("month",31,"08:00",at(2026,2,1,0,0))=="2026-02-28 08:00"); check("once, and never again",D("once","2026-01-30","13:00",fri)=="2026-01-30 13:00" and D("once","2026-01-30","11:00",fri)=="")
+    work(); r=do(dict(do="schedule_add",title="News",kind="work",text="Three news stories",every="day",at="08:00"),dict(do="schedule_add",title="Tea",kind="remind",text="Drink tea",every="week",day=["mon","fri"],at="7:05")); check("the lead enters both kinds",r.get("done")==["schedule_add"]*2 and [j["at"] for j in times.D]==["08:00","07:05"])
+    r=do(dict(do="schedule_add",title="x",kind="work",text="y",every="once",day="2020-01-01",at="08:00"),dict(do="schedule_add",title="x",kind="work",text="y",every="day",at="25:00"),dict(do="schedule_add",title="x",kind="work",text="y",every="week",day="someday",at="09:00")); check("wrong times come back with a reason",len(r["not_done"])==3 and len(times.D)==2); print("    ",[x["why"] for x in r["not_done"]])
+    s=json.loads(K["desk_look"]["handler"](dict(about=["schedule"]))); check("it sees the clock and the list",s["now"]["schedule"]["now"][:4]==str(DT.date.today().year) and s["now"]["schedule"]["schedule"][1]["day"]==["mon","fri"]); news,tea=times.D
+    r=do(dict(do="schedule_change",id=news["id"],at="09:15",on=False)); news=times.D[0]; check("changed and switched off",news["at"]=="09:15" and not news["on"] and news["next"]==0); do(dict(do="schedule_change",id=news["id"],on=True)); news=times.D[0]; check("and on again",news["next"]>time.time()); rest()
+    # its time comes
+    tea=times.D[1]; tea["next"]=time.time()-1; check("a reminder appears without any AI",until(lambda:tea["was"]=="done") and chats.items(tea["chat"])[-1]["text"]=="⏰ Drink tea" and not panel.waiting and tea["next"]>time.time())
+    news["next"]=time.time()-1; check("a job goes to the lead",until(lambda:panel.waiting)); q=panel.waiting.pop(0); check("with everything it must know, in its own conversation",q[0]==news["chat"] and "Three news stories" in q[1] and "Maybe nobody is at the computer" in q[1] and q[1].show=="⏰ News" and len(chats.idx[q[0]]["sids"])==2)
+    def begin(q): panel.state(state="working",chat=q[0],task="News",start=time.time(),last=time.time(),run=""); times.begun(q[1],q[0])
+    begin(q); post=lambda p,d:panel.act(p,d); check("in a planned job nothing is posted or started",all(isinstance(e:=post(p,dict(by="lead")),dict) and e.get("error") for p in("/post/ask","/drive/start","/plan/new","/board/add"))); check("and only widgets are changed","only widgets" in do(dict(do="schedule_add",title="more")).get("error","")); check("widgets can be",do(dict(do="widget_add",kind="note",text="Sunny",place="right")).get("done")==["widget_add"])
+    stop=[]; old=panel.act; panel.act=lambda p,d:stop.append(p) or old(p,d); chats.idx[q[0]]["total"]=news["most"]+5; check("too much is stopped by itself",until(lambda:"/stop" in stop)); panel.act=old; panel.state(state="stopped"); times.closed("cancelled"); check("and said",news["was"]=="much" and chats.items(q[0])[-1]["text"]==tr("ti_much"))
+    news["next"]=time.time()-times.LATE-5; n=len(chats.items(q[0])); check("what was missed is told, not done",until(lambda:news["was"]=="missed") and not panel.waiting and len(chats.items(q[0]))==n and news["next"]>time.time())
+    # the phone rings
+    check("nothing is sent while it is off",not sent); ring.act("/ring/use",dict(on=True)); check("a name nobody can guess",len(ring.D["topic"])==22); ring.send("done","Party plan","the words"); check("it says only that something is ready",until(lambda:sent) and "Party" not in json.dumps(sent[-1]) and sent[-1]["message"]==tr("ri_done")); ring.last.clear(); ring.act("/ring/more",dict(on=True)); ring.send("done","Party plan","the words"); check("with the text when the user wants it",until(lambda:len(sent)==2) and "Party plan" in sent[-1]["title"] and "the words" in sent[-1]["message"])
+    ring.last.clear(); work(); panel.state(state="ask"); check("a question rings",until(lambda:len(sent)==3) and tr("ri_ask") in sent[-1]["message"]); rest()
+    # memory
+    check("nothing is kept without a task","error" in mind("keep","Likes tea")); work(); check("a note is kept",mind("keep","Likes short answers").get("kept") and "Likes short answers" in move.tell()); mind("keep","Likes very short answers",instead_of="Likes short"); check("a newer one takes its place",[h["text"] for h in move.D["habits"]]==["Likes very short answers"]); mind("keep","The key is sk-abcdefghijklmnop1234"); check("keys are not kept","abcdefghijklmnop" not in json.dumps(move.D)); check("forgotten again",mind("forget","The key").get("forgotten") and len(move.D["habits"])==1)
+    o=chats.new("Bakery"); panel.add("task","Write a sign for my bakery Sunrise",c=o); panel.add("say","Fresh bread from Sunrise",c=o); r=mind("look_back","bakery sunrise"); check("it finds an earlier conversation",r["found"][0]["conversation"]=="Bakery" and "Fresh bread" in json.dumps(r)); o=chats.new("店"); panel.add("task","帮我的面包店写一个招牌",c=o); check("in Chinese as well",mind("look_back","面包店招牌")["found"][0]["conversation"]=="店"); check("and does not invent",not mind("look_back","submarine")["found"]); move.D["on"]=False; check("switched off means off","error" in mind("keep","Likes coffee")); move.D["on"]=True; rest()
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        news["was"]="done"; times.put(dict(title="Rent",kind="remind",text="Pay the rent",every="month",day=31,at="18:00"))
+        b=pw.chromium.launch(channel="chrome"); g=b.new_page(viewport=dict(width=1280,height=900)); errs=[]; g.on("pageerror",lambda e:errs.append(str(e))); g.goto(U+"times"); g.wait_for_selector("article"); check("the page shows them",g.locator("article").count()==3 and g.locator("#side").count()==0); g.screenshot(path=str(O/"times.png"),full_page=True)
+        g.locator(f'[id="{news["id"]}"] .sw').click(); check("the switch works",until(lambda:(g.wait_for_timeout(60),not times.get(news["id"])["on"])[1])); x=g.locator(f'[id="{news["id"]}"] .g button').last; x.click(); x.click(); check("removed after a second press",until(lambda:(g.wait_for_timeout(60),not times.get(news["id"]))[1]))
+        flat=[]
+        for n in ("times","posts","skills","better","move","replays","guide"): g.goto(U+n); g.wait_for_timeout(350); r=g.evaluate("(()=>{const h=document.querySelector('header').getBoundingClientRect(),w=document.querySelector('header .w').getBoundingClientRect();return [h.height<230,Math.abs(w.left-(document.documentElement.clientWidth-w.right))<3]})()"); r[1] and (r[0] or n=='guide') or flat.append((n,r))
+        check("every page keeps its own layout",not flat); print(flat or "")
+        g.goto(U); g.wait_for_selector("#times"); g.wait_for_timeout(700); check("it is in the menu",g.locator("#times").inner_text()==tr("ti_t")); times.D[0]["next"]=time.time()-1; g.wait_for_selector("#noted"); check("a reminder comes up on the page","Drink tea" in g.locator("#noted").inner_text()); g.screenshot(path=str(O/"times-note.png")); g.locator("#noted .go").click(); g.wait_for_timeout(500); check("and opens its conversation",tea["chat"] in g.url or "Drink tea" in g.locator("#flow").inner_text())
+        phone.save(dict(phone.load(),on=True)); phone.start(); key=phone.pair(phone.fresh(),"iPhone"); x=b.new_context(viewport=dict(width=390,height=780),has_touch=True,is_mobile=True,device_scale_factor=2,user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"); x.add_cookies([dict(name="desk",value=key,domain="127.0.0.1",path="/")]); q=x.new_page(); q.on("pageerror",lambda e:errs.append(str(e))); q.goto("http://127.0.0.1:8908/times#phone"); q.wait_for_selector("#ring ol"); check("the phone shows how to connect",ring.D["topic"] in q.locator("#ring code").inner_text() and q.locator("#ring a").count()==1); n=len(sent); q.locator("#ring li").last.locator("button").click(); check("a test arrives",until(lambda:(q.wait_for_timeout(60),len(sent)>n)[1])); q.screenshot(path=str(O/"times-phone.png"),full_page=True); check("nothing sticks out",q.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+        check("no page errors",not errs); print(errs or "")
+except Exception as e: import traceback; traceback.print_exc(); check("ran to the end",False)
+print("failed:",bad) if bad else print("all ok"); shutil.rmtree(T,ignore_errors=True); os._exit(bool(bad))

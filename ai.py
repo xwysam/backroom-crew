@@ -95,11 +95,27 @@ def spent():
     try: d=json.loads((chats.METER/"spent.json").read_text(encoding="utf-8"))
     except (OSError,ValueError): d={}
     days=[time.strftime("%Y-%m-%d",time.localtime(time.time()-86400*n)) for n in range(7)]; return lambda p:[sum(d.get(x,{}).get(p,0) for x in days[:n]) for n in(1,7)]
+def seats(): return (now["left"].get("chatgpt") or {}).get("seats") or []
+def seat(d):
+    """One ChatGPT account more, less, or in front. The engine keeps the sign-ins and goes on to the next one when one is used up."""
+    do,i=d.get("do"),str(d.get("seat") or ""); lg=setup.login
+    if "chatgpt" not in mine(): return P.tr("x_ref")
+    if do=="stop": setup.cancel(); return ""
+    if do=="add":
+        if lg["state"]=="wait": return P.tr("x_busy")
+        n=max([len(seats()) or 1,*(int(m[1]) for s in seats() if (m:=re.fullmatch(r"account-(\d+)",s["label"])))])+1; setup.begin("seat",f"account-{n}"); return ""
+    if i not in [s["id"] for s in seats()] or do not in("first","drop") or do=="drop" and len(seats())<2: return P.tr("x_ref")
+    if P.S["state"] in("working","ask","stopping") or board.busy(): return P.tr("x_busy")
+    r=subprocess.run(gateway.hermes("auth",*(("remove","openai-codex",i) if do=="drop" else ("priority","openai-codex",i,"0"))),env=gateway.env(),stdin=subprocess.DEVNULL,capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=60,creationflags=gateway.HIDE)
+    if r.returncode: return P.tr("x_conn")
+    a=seats(); b=[s for s in a if s["id"]!=i]; now["left"]["chatgpt"]["seats"]=b if do=="drop" else [next(s for s in a if s["id"]==i),*b]; refresh(0); return ""
 def view():
+    if setup.login.get("kind")=="seat" and setup.login["state"]=="ok": setup.login.update(state="",kind=""); refresh(0)
     k=setup.load(); s=spent(); crew=board.crew(); ids=mine(); lead=setup.card()["name"]
-    return dict(time=time.time(),busy=now["busy"],lead=dict(name=lead,effort=k.get("lead_effort") or "",ai=f"{k.get('provider')}|{k.get('model')}"),crew=crew,levels=levels(),own=k.get("levels") or {},effort=k.get("effort") or {},effort0={n:fit(levels().get(n) or f"{k.get('provider')}|{k.get('model')}",e) or "none" for n,e in EFFORT.items()},ais=[dict(id=i,name=names()[i],prov=(p:=setup.target(i)),left=left(i),today=s(p)[0],week=s(p)[1],page=page(i),who=[lead]*(k.get("which")==i)+[a["name"] for a in crew if a["ai"].split("|")[0]==p or not a["ai"] and k.get("which")==i],key=i in setup.KEYS) for i in ids],more=[dict(id=i,name=n) for i,n in names().items() if i not in ids and not i.startswith("own_")]+[dict(id="own",name=P.tr("own_t"))])
+    return dict(time=time.time(),busy=now["busy"],login=dict(state=setup.login["state"],url=setup.login["url"]) if setup.login.get("kind")=="seat" else None,lead=dict(name=lead,effort=k.get("lead_effort") or "",ai=f"{k.get('provider')}|{k.get('model')}"),crew=crew,levels=levels(),own=k.get("levels") or {},effort=k.get("effort") or {},effort0={n:fit(levels().get(n) or f"{k.get('provider')}|{k.get('model')}",e) or "none" for n,e in EFFORT.items()},ais=[dict(id=i,name=names()[i],prov=(p:=setup.target(i)),left=left(i),today=s(p)[0],week=s(p)[1],page=page(i),who=[lead]*(k.get("which")==i)+[a["name"] for a in crew if a["ai"].split("|")[0]==p or not a["ai"] and k.get("which")==i],key=i in setup.KEYS) for i in ids],more=[dict(id=i,name=n) for i,n in names().items() if i not in ids and not i.startswith("own_")]+[dict(id="own",name=P.tr("own_t"))])
 def act(p,d):
     if p=="/ai/refresh": refresh(20); return ""
+    if p=="/ai/seat": return seat(d)
     if p=="/ai/member":   # counts from the member's next job
         v=str(d.get("ai") or "")
         with board.L:
