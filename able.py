@@ -29,7 +29,7 @@ def shelf():
         if any(x.startswith(".") for x in f.relative_to(r).parts): continue
         try: d=read(f)
         except OSError: continue
-        if d["plat"] and "windows" not in d["plat"].lower(): continue
+        if d["plat"] and ("windows" if gateway.WIN else "macos") not in d["plat"].lower(): continue
         n=d["name"]; key=f.parent.name; k="own" if f.relative_to(r).parts[0]=="mine" else "hub" if key in h else "in"; out[n]=dict(name=n,key=key,about=d["about"],kind=k,source=(h.get(key) or {}).get("identifier") or "",good=n in GOOD)
     return out
 def use(n,kind): c=setup.load().get("skills") or {}; return c.get(n,kind!="in" or n in GOOD) and n not in HIDE_

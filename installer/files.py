@@ -1,0 +1,4 @@
+"""What goes into the app on every system. build.py adds the Windows parts, build_mac.py the Mac parts."""
+from pathlib import Path
+R=Path(__file__).resolve().parent.parent
+ALL=[R/x for x in("panel.py","panel.html","setup.py","media.py","able.py","skillbox.py","skills.html","setup.html","gateway.py","chats.py","board.py","board.html","ai.py","plan.py","proof.py","better.py","better.html","move.py","move.html","phone.py","qr.py","pair.html","ai.html","guide.html","app.css","app.js","art/icon.png","limits.py","agents/templates.json","LICENSE","THIRD-PARTY-NOTICES.md")]+sorted((R/"lang").glob("*.json"))+sorted((R/"lang"/"guide").glob("*.json"))+sorted((R/"art").glob("*.webp"))+[f for f in sorted((R/"plugins").rglob("*")) if f.is_file() and "__pycache__" not in f.parts]+[R/"installer"/"commit.txt",R/"installer"/"LICENSE-hermes.txt"]

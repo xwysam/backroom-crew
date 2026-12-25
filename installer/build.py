@@ -3,8 +3,9 @@ Needs Windows (its built-in C# compiler) and Pillow: pip install pillow"""
 import hashlib, io, os, subprocess, urllib.request, zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw
+from files import ALL
 I=Path(__file__).resolve().parent; R=I.parent; O=R/os.environ.get("BC_OUT","dist"); B=R/"build"; O.mkdir(exist_ok=True); B.mkdir(exist_ok=True); EXE=O/"BackroomCrew-Setup.exe"
-FILES=[R/x for x in("panel.py","panel.html","setup.py","media.py","media.ps1","able.py","skillbox.py","skills.html","setup.html","gateway.py","chats.py","board.py","board.html","ai.py","plan.py","proof.py","better.py","better.html","move.py","move.html","phone.py","qr.py","pair.html","ai.html","guide.html","app.css","app.js","art/icon.png","limits.py","agents/templates.json","LICENSE","THIRD-PARTY-NOTICES.md")]+sorted((R/"lang").glob("*.json"))+sorted((R/"lang"/"guide").glob("*.json"))+sorted((R/"art").glob("*.webp"))+[f for f in sorted((R/"plugins").rglob("*")) if f.is_file() and "__pycache__" not in f.parts]+[I/"install.ps1",I/"commit.txt",I/"LICENSE-hermes.txt"]
+FILES=ALL+[R/"media.ps1",I/"install.ps1"]
 # Microsoft's window component, one pinned version, checked before use
 N="1.0.4443.33"; K=B/"wv2.nupkg"; SUM="a570cb0767db31c525040c4f889aa32cedbd71ff92d5fc2e0e98b85f9530d44b"
 if not K.exists(): urllib.request.urlretrieve(f"https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/{N}/microsoft.web.webview2.{N}.nupkg",K)

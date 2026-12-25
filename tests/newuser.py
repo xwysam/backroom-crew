@@ -28,6 +28,6 @@ try:
         g.click(".pick:has-text('简体中文')"); check("Chinese",until(lambda:"哪" in H(),8)); g.screenshot(path=O/"ai-zh.png")
         g.set_viewport_size({"width":390,"height":800}); g.wait_for_timeout(400); check("fits a phone-size window",g.evaluate("document.documentElement.scrollWidth")<=390); check("no page errors",not errs); b.close()
 finally:
-    subprocess.run(["taskkill","/T","/F","/PID",str(p0.pid)],capture_output=True); time.sleep(2)
+    sys.path.insert(0,str(R)); import gateway; gateway.kill(p0); time.sleep(2)
     leak=[str(f) for f in T.rglob("*") if f.is_file() and f.name!=".env" and f.stat().st_size<9e6 and FAKE.encode() in f.read_bytes()]; check("the key is only in .env",not leak); shutil.rmtree(T,ignore_errors=True)
 sys.exit(bool(bad))

@@ -10,6 +10,7 @@ header{background:linear-gradient(#17353f,#122b34)!important;color:var(--ink)!im
 #tb{display:none}.win{--tb:40px}.win body{padding-top:40px}
 .win #tb{position:fixed;inset:0 0 auto;z-index:50;height:40px;display:flex;align-items:center;background:var(--night);color:var(--soft);font-size:14px;app-region:drag;-webkit-app-region:drag;user-select:none}
 #tb img{width:20px;height:20px;margin:0 9px 0 13px}#tb b{color:var(--ink);font-weight:700}#tb span{flex:1}#tb button{app-region:no-drag;-webkit-app-region:no-drag;width:48px;height:40px;min-height:0;padding:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ink);display:grid;place-items:center}#tb button:hover{background:#24505c}#tb button:last-child:hover{background:#d8432b}#tb svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.2}
+.mac #tb{padding-left:70px}.mac #tb button{display:none}
 /* desk */
 .desk body,.desk #side,.desk #col{background:transparent}.desk body{height:100dvh;grid-template-columns:248px minmax(0,1fr);background:radial-gradient(56% 62% at 40% -6%,#3d5a4a66,transparent 70%),radial-gradient(70% 90% at 92% 45%,#1d4d5a80,transparent 72%),#0d2027}
 .desk #side{position:relative;top:0;height:calc(100dvh - var(--tb));display:flex;flex-direction:column;padding:14px 12px 12px;background:#0a181db3;color:var(--ink);overflow:hidden}.desk #col{height:calc(100dvh - var(--tb))}

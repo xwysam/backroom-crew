@@ -84,7 +84,8 @@ def stop():
     with LK: s,srv=srv,None
     if s: s.shutdown(); s.server_close()
 def let_in():
-    """One rule in the Windows firewall, for this port and private networks only. Windows asks the user first."""
+    """One rule in the Windows firewall, for this port and private networks only. Windows asks the user first. A Mac asks by itself."""
+    if not gateway.WIN: return True
     r=f"Remove-NetFirewallRule -Name BackroomCrewPhone -ErrorAction SilentlyContinue; New-NetFirewallRule -Name BackroomCrewPhone -DisplayName 'Backroom Crew phone' -Direction Inbound -Action Allow -Protocol TCP -LocalPort {PORT} -Profile Private,Domain -RemoteAddress LocalSubnet,100.64.0.0/10"
     x=subprocess.run(["powershell.exe","-NoProfile","-Command",f"$p=Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile','-Command',\"{r}\"; exit $p.ExitCode"],capture_output=True,creationflags=gateway.HIDE,timeout=180); return x.returncode==0
 def act(p,d):

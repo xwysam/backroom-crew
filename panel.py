@@ -114,7 +114,7 @@ def made(e):
     g=e.get("got"); p=str(g.get("image") or "") if e["is"]=="did" and e["tool"]=="image_generate" and isinstance(g,dict) and g.get("success") else ""
     return "" if not p or p.startswith("http") else "pictures/"+re.split(r"[\\/]",p)[-1]
 SHOW=("docx","xlsx","pptx","odt","ods","odp","rtf","pdf","csv","html","htm","epub","mp4","mov","webm","mkv","mp3","wav","m4a","ogg","flac","zip")   # opened with the user's own program; nothing here can run by itself
-start_file=lambda f:os.startfile(f)
+start_file=lambda f:gateway.show(f)
 def born(text,since,have=()):
     """Files a command made or changed: new in the work folder and named in the answer."""
     o=[]; have={h.split("/")[-1] for h in have}
@@ -361,7 +361,7 @@ def act(p,d):
     if not setup.load().get("done"): return tr("x_ref")
     if p=="/guide/seen": setup.save(tour=True); return ""
     if p=="/guide/folder":
-        W.mkdir(parents=True,exist_ok=True); os.environ.get("KIT_NO_BROWSER") or os.startfile(W); return ""
+        W.mkdir(parents=True,exist_ok=True); os.environ.get("KIT_NO_BROWSER") or gateway.show(W); return ""
     if p=="/guide/switch":   # Hermes reads its abilities only at start
         i,k=d.get("id"),setup.load(); more=d.get("on") is True
         if i=="image_gen" and more and not able.painter(): return tr("sk_paint")
@@ -580,6 +580,12 @@ def view(): return {k:v for k,v in _v().items() if k[0]!="_"}
 
 def with_parent(srv,pid):
     """Stop together with the app window that started this panel, even if that window was killed."""
+    if not gateway.WIN:
+        while True:
+            try: os.kill(pid,0)
+            except OSError: break
+            time.sleep(1)
+        srv.shutdown(); return
     import ctypes as C
     k=C.WinDLL("kernel32"); k.OpenProcess.restype=C.c_void_p; h=k.OpenProcess(0x100000,False,pid)
     if h: k.WaitForSingleObject(C.c_void_p(h),0xFFFFFFFF); srv.shutdown()

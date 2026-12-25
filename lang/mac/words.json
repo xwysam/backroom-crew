@@ -1,0 +1,57 @@
+{
+ "en": {
+  "i_tray": "Still here, in the menu bar at the top of the screen. Click the icon to open it again or to quit.",
+  "i_open": "Backroom Crew is already open. Look at the Dock.",
+  "tel_net": "The page does not open? Phone and computer must be on the same Wi-Fi. If your Mac asks whether to accept connections, choose Allow.",
+  "i_git": "If your Mac offers to install the command line developer tools, press Install and wait. They come from Apple and are free."
+ },
+ "zh": {
+  "i_tray": "我还在屏幕最上面的菜单栏里。点那个图标就能再打开，或者退出。",
+  "i_open": "AI 伙计已经打开了，看看程序坞。",
+  "tel_net": "打不开页面？手机和电脑要连同一个 Wi-Fi。如果 Mac 问要不要接受连接，请选「允许」。",
+  "i_git": "如果 Mac 弹出窗口，问要不要安装命令行开发者工具，请点「安装」，然后等它装完。这是苹果自己的工具，免费。"
+ },
+ "zh-TW": {
+  "i_tray": "我還在螢幕最上面的選單列裡。點那個圖示就能再打開，或者結束。",
+  "i_open": "AI 伙計已經開啟了，看看 Dock。",
+  "tel_net": "打不開頁面？手機和電腦要連同一個 Wi-Fi。如果 Mac 問要不要接受連線，請選「允許」。",
+  "i_git": "如果 Mac 跳出視窗，問要不要安裝命令列開發者工具，請按「安裝」，然後等它裝完。這是蘋果自己的工具，免費。"
+ },
+ "ja": {
+  "i_tray": "画面上のメニューバーにいます。アイコンを押すと、また開くことも終了することもできます。",
+  "i_open": "もう開いています。Dock を見てください。",
+  "tel_net": "ページが開きませんか？スマホとパソコンは同じ Wi-Fi につないでください。Mac に接続を許可するか聞かれたら「許可」を選んでください。",
+  "i_git": "コマンドラインデベロッパツールのインストールを求められたら、「インストール」を押して待ってください。Apple の無料のツールです。"
+ },
+ "ko": {
+  "i_tray": "화면 위쪽 메뉴 막대에 있습니다. 아이콘을 눌러 다시 열거나 종료하세요.",
+  "i_open": "이미 열려 있습니다. Dock을 확인하세요.",
+  "tel_net": "페이지가 안 열리나요? 휴대폰과 컴퓨터가 같은 Wi-Fi에 있어야 합니다. Mac이 연결을 허용할지 물으면 「허용」을 고르세요.",
+  "i_git": "명령어 라인 개발자 도구를 설치하겠냐고 물으면 「설치」를 누르고 기다리세요. Apple의 무료 도구입니다."
+ },
+ "es": {
+  "i_tray": "Sigo aquí, en la barra de menús de arriba. Pulsa el icono para volver a abrir o para salir.",
+  "i_open": "Backroom Crew ya está abierto. Mira en el Dock.",
+  "tel_net": "¿No se abre la página? El móvil y el ordenador deben estar en la misma Wi-Fi. Si el Mac pregunta si acepta conexiones, elige Permitir.",
+  "i_git": "Si el Mac ofrece instalar las herramientas de desarrollo de línea de comandos, pulsa Instalar y espera. Son de Apple y gratuitas."
+ },
+ "fr": {
+  "i_tray": "Toujours là, dans la barre des menus en haut. Cliquez sur l’icône pour rouvrir ou quitter.",
+  "i_open": "Backroom Crew est déjà ouvert. Regardez dans le Dock.",
+  "tel_net": "La page ne s'ouvre pas ? Le téléphone et l'ordinateur doivent être sur le même Wi-Fi. Si le Mac demande d'accepter les connexions, choisis Autoriser.",
+  "i_git": "Si le Mac propose d’installer les outils de développement en ligne de commande, cliquez sur Installer et patientez. Ils viennent d’Apple et sont gratuits.",
+  "s_lost": "Si cela continue, double-cliquez de nouveau sur Backroom Crew dans le dossier Applications."
+ },
+ "de": {
+  "i_tray": "Bin noch da, oben in der Menüleiste. Klick auf das Symbol, um mich wieder zu öffnen oder zu beenden.",
+  "i_open": "Backroom Crew ist schon offen. Schau ins Dock.",
+  "tel_net": "Die Seite geht nicht auf? Handy und Computer müssen im selben WLAN sein. Fragt der Mac, ob er Verbindungen annehmen soll, wähle Erlauben.",
+  "i_git": "Bietet der Mac an, die Befehlszeilen-Entwicklerwerkzeuge zu installieren, drücke Installieren und warte. Sie kommen von Apple und sind kostenlos."
+ },
+ "pt": {
+  "i_tray": "Continuo aqui, na barra de menus no alto da tela. Clique no ícone para abrir de novo ou sair.",
+  "i_open": "O Backroom Crew já está aberto. Veja no Dock.",
+  "tel_net": "A página não abre? O celular e o computador precisam estar no mesmo Wi-Fi. Se o Mac perguntar se aceita conexões, escolha Permitir.",
+  "i_git": "Se o Mac oferecer a instalação das ferramentas de linha de comando para desenvolvedores, clique em Instalar e espere. São da Apple e gratuitas."
+ }
+}

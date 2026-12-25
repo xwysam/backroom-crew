@@ -6,12 +6,12 @@ from pathlib import Path
 import gateway
 P=None; W=gateway.WORK; IN=W/"Attachments"; READY=IN/"_prepared"; PICS=gateway.HOME/"pics"; EARS=gateway.HOME/"ears"; MAX=1<<30; files={}; L=threading.RLock(); one=threading.Lock()
 KINDS=dict(picture="jpg jpeg png webp gif bmp tif tiff heic heif avif",sound="mp3 wav m4a aac ogg oga opus flac wma amr",video="mp4 mov mkv webm avi m4v wmv 3gp mpg mpeg flv",document="pdf docx doc docm xlsx xls xlsm pptx ppt odt ods odp rtf epub",text="txt md csv tsv json xml html htm log srt vtt yaml yml ini py js ts css sql ipynb")
-NEVER="exe msi bat cmd com scr ps1 vbs vbe js jse wsf lnk reg dll jar hta cpl msix appx".split()
+NEVER="exe msi bat cmd com scr ps1 vbs vbe js jse wsf lnk reg dll jar hta cpl msix appx app command pkg dmg scpt terminal".split()
 def kind(name): x=Path(name).suffix.lower()[1:]; return next((k for k,v in KINDS.items() if x in v.split()),"other")
 def ffmpeg(x="ffmpeg"):
     """The engine brings its own ffmpeg."""
-    for b in(gateway.R/"engine",Path(os.environ.get("LOCALAPPDATA",""))/"hermes"):
-        f=sorted(b.glob(f"tools/ffmpeg-*/bin/{x}.exe"))
+    for b in gateway.ENGINES:
+        f=sorted(b.glob(f"tools/ffmpeg-*/bin/{x}.exe" if gateway.WIN else f"tools/ffmpeg-*/**/{x}"))
         if f: return str(f[-1])
     return shutil.which(x)
 def run(cmd,t=900): return subprocess.run(cmd,stdin=subprocess.DEVNULL,capture_output=True,timeout=t,creationflags=gateway.HIDE)
@@ -22,8 +22,11 @@ def lang(): return (P.T.get("_code") or "en") if P else "en"
 PARTS=(("bin.zip","https://github.com/ggml-org/whisper.cpp/releases/download/b5130/whisper-bin-x64.zip",8573270,"f9ec6c52a2e949b62ab51fa21d0d497958f9e41c3010c157c4e42932d5316f3c"),
  ("vad.bin","https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v6.2.0.bin",885098,"2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"),
  ("words.bin","https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin",190085487,"ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb"))
+if not gateway.WIN: PARTS=PARTS[1:]   # on a Mac the program itself is part of the app
 ear=dict(state="",done=0); SIZE=round(sum(p[2] for p in PARTS)/1e6)
-def cli(): return next(iter(sorted((EARS/"bin").rglob("whisper-cli.exe"))),None)
+def cli():
+    if not gateway.WIN: p=os.environ.get("KIT_EARS_CLI") or shutil.which("whisper-cli"); return Path(p) if p and Path(p).exists() else None
+    return next(iter(sorted((EARS/"bin").rglob("whisper-cli.exe"))),None)
 def hears(): return bool(cli() and (EARS/"words.bin").exists() and (EARS/"vad.bin").exists())
 def ears(): return dict(ear,have=hears(),mb=SIZE)
 def get_ears():
@@ -43,7 +46,9 @@ def get_ears():
                         if time.time()-last>.5: last=time.time(); ear["done"]=int(got*100/all_); P.push("ears",ears())
                 if h.hexdigest()!=sha: t.unlink(); raise ValueError("not the expected file: "+n)
                 t.replace(f)
-            with zipfile.ZipFile(EARS/"bin.zip") as z: z.extractall(EARS/"bin")
+            (EARS/"bin").mkdir(exist_ok=True)
+            if gateway.WIN:
+                with zipfile.ZipFile(EARS/"bin.zip") as z: z.extractall(EARS/"bin")
             ear.update(state="ok" if hears() else "fail",done=100)
         except Exception as x: print("ears:",type(x).__name__,x,flush=True); ear["state"]="fail"
         P.push("ears",ears())
@@ -51,9 +56,12 @@ def get_ears():
             if f.get("deaf") and hears(): start(f)
     threading.Thread(target=job,daemon=True).start()
 def script(s):
-    """Whisper mixes the two ways of writing Chinese; the user gets the one of their language. Windows knows how."""
+    """Whisper mixes the two ways of writing Chinese; the user gets the one of their language. The system knows how."""
     try:
         import ctypes
+        if gateway.MAC:
+            c=ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"); v=ctypes.c_void_p; c.CFStringCreateWithCString.restype=c.CFStringCreateMutableCopy.restype=v; c.CFStringCreateWithCString.argtypes=[v,ctypes.c_char_p,ctypes.c_uint32]; c.CFStringCreateMutableCopy.argtypes=[v,ctypes.c_long,v]; c.CFStringTransform.argtypes=[v,v,v,ctypes.c_bool]; c.CFStringTransform.restype=c.CFStringGetCString.restype=ctypes.c_bool; c.CFStringGetCString.argtypes=[v,ctypes.c_char_p,ctypes.c_long,ctypes.c_uint32]; c.CFRelease.argtypes=[v]; U8=0x08000100
+            a=c.CFStringCreateWithCString(None,s.encode(),U8); m=c.CFStringCreateMutableCopy(None,0,a); w=c.CFStringCreateWithCString(None,b"Simplified-Traditional" if lang()=="zh-TW" else b"Traditional-Simplified",U8); b=ctypes.create_string_buffer(len(s)*8+8); ok=c.CFStringTransform(m,None,w,False) and c.CFStringGetCString(m,b,len(b),U8); [c.CFRelease(x) for x in(a,m,w)]; return b.value.decode() if ok else s
         how=0x04000000 if lang()=="zh-TW" else 0x02000000; f=ctypes.windll.kernel32.LCMapStringEx; n=f("zh-CN",how,s,len(s),None,0,None,None,0); b=ctypes.create_unicode_buffer(n+1); return b.value if n and f("zh-CN",how,s,len(s),b,n,None,None,0) else s
     except Exception: return s
 def words(src,out,length=0):
@@ -61,7 +69,7 @@ def words(src,out,length=0):
     n="now-"+hashlib.sha256(str(out).encode()).hexdigest()[:12]; wav=EARS/(n+".wav"); f=EARS/(n+".json")   # whisper.cpp cannot open a path with letters such as Chinese ones, so it gets a plain name next to it
     def hear(*more):
         f.unlink(missing_ok=True)
-        r=subprocess.run([str(cli()),"-m","../words.bin","-f",f"../{n}.wav","-l","auto","-t",str(max(2,min(8,(os.cpu_count() or 4)-2))),"-oj","-of",f"../{n}","-np",*more],cwd=EARS/"bin",stdin=subprocess.DEVNULL,capture_output=True,timeout=7200,creationflags=gateway.HIDE|0x4000)   # below normal priority: the computer stays usable
+        r=subprocess.run([str(cli()),"-m","../words.bin","-f",f"../{n}.wav","-l","auto","-t",str(max(2,min(8,(os.cpu_count() or 4)-2))),"-oj","-of",f"../{n}","-np",*more],cwd=EARS/"bin",stdin=subprocess.DEVNULL,capture_output=True,timeout=7200,creationflags=gateway.HIDE|gateway.LOW,**({} if gateway.WIN else dict(preexec_fn=lambda:os.nice(10))))   # below normal priority: the computer stays usable
         if r.returncode or not f.exists(): raise ValueError("hearing failed: "+r.stderr.decode("utf-8","replace")[-300:])
         d=json.loads(f.read_text(encoding="utf-8",errors="replace")); zh=(d.get("result") or {}).get("language")=="zh"; o=[]
         for x in d.get("transcription") or []:
@@ -81,15 +89,15 @@ def words(src,out,length=0):
 
 # --- seeing
 def windows(out,pictures=(),pdf="",pages=30):
-    j=out/"job.json"; j.write_text(json.dumps(dict(langs=[lang().split("-")[0]],pictures=[str(p) for p in pictures],pdf=str(pdf),out=str(out),max=pages)),encoding="utf-8")
-    try: r=run(["powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",str(gateway.R/"media.ps1"),"-Job",str(j)],300); d=json.loads(r.stdout.decode("utf-8").strip().splitlines()[-1]); d["text"]={k:re.sub(r"(?<=\d)[一-](?=\d)","-",re.sub(r"(?<=\d) ?· ?(?=\d)",".",v)) for k,v in d["text"].items()}; return d
+    j=out/"job.json"; j.write_text(json.dumps(dict(lang=lang(),langs=[lang().split("-")[0]],pictures=[str(p) for p in pictures],pdf=str(pdf),out=str(out),max=pages)),encoding="utf-8")
+    try: r=run(["powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",str(gateway.R/"media.ps1"),"-Job",str(j)] if gateway.WIN else ["osascript","-l","JavaScript",str(gateway.R/"media.js"),str(j)],300); d=json.loads(r.stdout.decode("utf-8").strip().splitlines()[-1]); d["text"]={k:re.sub(r"(?<=\d)[一-](?=\d)","-",re.sub(r"(?<=\d) ?· ?(?=\d)",".",v)) for k,v in d["text"].items()}; return d
     except (IndexError,ValueError,OSError,subprocess.TimeoutExpired): return dict(pages=0,pictures=[],text={})
     finally: j.unlink(missing_ok=True)
 def picture(src,out):
     """A copy every model accepts: upright, at most 2000 pixels, PNG or JPEG."""
     from PIL import Image, ImageOps
     s=src
-    if src.suffix.lower() in(".heic",".heif",".avif"): s=out/"open.png"; run([ffmpeg(),"-y","-v","error","-i",str(src),"-frames:v","1",str(s)],120)
+    if src.suffix.lower() in(".heic",".heif",".avif"): s=out/"open.png"; run(["sips","-s","format","png",str(src),"--out",str(s)] if gateway.MAC else [ffmpeg(),"-y","-v","error","-i",str(src),"-frames:v","1",str(s)],120)
     with Image.open(s) as i:
         size=i.size; i.seek(0); i=ImageOps.exif_transpose(i); i=i.convert("RGBA" if "A" in i.getbands() or "transparency" in i.info else "RGB"); i.thumbnail((2000,2000)); f=out/("picture.png" if i.mode=="RGBA" or src.suffix.lower()==".png" else "picture.jpg"); i.save(f,**({} if f.suffix==".png" else dict(quality=90)))
     if s!=src: s.unlink()
@@ -100,7 +108,7 @@ def probe(src):
 def sheets(src,out,length):
     """Still pictures spread over the whole video, nine on a sheet, each with its time."""
     from PIL import Image, ImageDraw, ImageFont
-    n=9 if length<=20 else 18 if length<=90 else 27 if length<=300 else 36 if length<=900 else 54; at=[length*(i+.5)/n for i in range(n)]; font=ImageFont.truetype(str(Path(os.environ.get("WINDIR","C:/Windows"))/"Fonts"/"arialbd.ttf"),30)
+    n=9 if length<=20 else 18 if length<=90 else 27 if length<=300 else 36 if length<=900 else 54; at=[length*(i+.5)/n for i in range(n)]; font=ImageFont.truetype(str(Path(os.environ.get("WINDIR","C:/Windows"))/"Fonts"/"arialbd.ttf") if gateway.WIN else "/System/Library/Fonts/Supplemental/Arial Bold.ttf",30)
     def still(a): i,t=a; f=out/f"still-{i}.jpg"; run([ffmpeg(),"-y","-v","error","-ss",f"{t:.2f}","-i",str(src),"-frames:v","1","-vf","scale='if(gt(iw,ih),640,-2)':'if(gt(iw,ih),-2,640)'","-q:v","3",str(f)],120); return (t,f) if f.exists() else None
     with ThreadPoolExecutor(4) as x: got=[g for g in x.map(still,enumerate(at)) if g]
     res=[]

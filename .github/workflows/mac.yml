@@ -1,0 +1,50 @@
+name: Mac test version
+on:
+  push:
+    branches: [mac]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/cache@v4
+        with: { path: build/whisper.cpp, key: whisper-b5130 }
+      - run: pip install pillow
+      - run: python installer/build_mac.py
+      - uses: actions/upload-artifact@v4
+        with: { name: dmg, path: dist/*, retention-days: 14 }
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-15, macos-15-intel] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/download-artifact@v4
+        with: { name: dmg, path: dist }
+      - name: Install like a new user
+        run: bash tests/mac.sh dist/BackroomCrew.dmg
+      - run: pip install pillow playwright
+      - name: All other tests
+        if: always()
+        run: |
+          export HERMES_PY="$(cat tests/out/engine.txt)" KIT_EARS_CLI="$(cat tests/out/ears.txt)"; bad=0
+          t() { n="$1"; shift; if perl -e 'alarm shift; exec @ARGV' 600 python -X utf8 "$@" > "tests/out/run-$n.txt" 2>&1; then echo "ok   $n $(grep -c '^ok' tests/out/run-$n.txt)"; else echo "FAIL $n"; tail -25 "tests/out/run-$n.txt"; bad=1; fi; }
+          t media tests/mac_media.py; t better tests/better.py; t lean tests/lean.py; t move tests/move.py; t board tests/board.py; t crew tests/crew.py; t plans1 tests/plans.py 1; t plans2 tests/plans.py 2; t phone tests/phone.py; t guide tests/guide.py; t own tests/own.py; t newuser tests/newuser.py; t addai tests/addai.py
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "out-${{ matrix.os }}", path: tests/out, retention-days: 7 }
