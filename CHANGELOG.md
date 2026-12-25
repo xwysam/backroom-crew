@@ -1,5 +1,14 @@
 # What is new
 
+## 0.4.0
+
+- **Less for the same work.** Tools are sorted into domains: web, commands, pictures, team, board, screen. The lead gives each step only the domains it needs, and a member that needs more opens them in one go. Whoever checks a step sees the finished text files at once instead of fetching them one by one.
+- **Getting better.** The desk keeps a short record of finished flow charts on your computer: what was right the first time, what came back and why, and how many tokens a step took. From that it suggests at most three improvements, such as a note for a member, a skill to turn on or a flow chart to keep. Nothing changes until you say yes, and you can take it back.
+- **Finds useful skills by itself.** When a kind of job comes back, the crew searches online for a skill that fits, runs the safety scan and shows it to you. It never installs one by itself.
+- **Keep a flow chart** and use it again with one click.
+- With many skills, the crew first sees only their names by kind, then what they are for, then the whole text of the one it needs.
+- The desk looks once a day whether there is a new version. You can switch this off under Getting better.
+
 ## 0.3.0 (2026-12-24)
 
 - **The back room.** The desk is now one room: the lead on the big screen, every crew member on a small one with their own character. You see the words being written, the command being run or the page being searched, as it happens.

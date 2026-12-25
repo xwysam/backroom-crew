@@ -4,7 +4,7 @@ import chats, gateway, setup
 F=gateway.HOME/"board.json"; L=threading.RLock(); P=None   # P: the desk (panel.py)
 B=dict(agents=[],cards=[],paused=False,slots=2); live={}; SLOTS=(1,2,3); MAX=80
 RULES=""" You are {name}, a member of the user's crew. What you are good at: {job}
-You work on one card from the task board. Do exactly that card and nothing else. Nobody can answer questions while you work, so make sensible choices and say which ones you made. Other crew members use the same work folder: do not change files that are not part of your card. If a step is refused, do not try another way around it. Say that something is done only when a tool result shows it. End with the result in a few short sentences and the names of the files you made."""
+You work on one card from the task board. Do exactly that card and nothing else. Nobody can answer questions while you work, so make sensible choices and say which ones you made. Other crew members use the same work folder: do not change files that are not part of your card. If a step is refused, do not try another way around it. Say that something is done only when a tool result shows it. Every call costs the user something: read all you need in one go, write a file whole in one go, and do not read again what you have just read. End with the result in a few short sentences and the names of the files you made."""
 LEAD=""" The user also has a task board, where named crew members work on cards by themselves after you have answered. Use board_add only when the user asks for the board, or wants several separate jobs done that do not belong together and need no common result. Give every card a clear title and all the facts it needs, because the member sees only the card. Leave "who" empty unless the user named someone; the best fit is then chosen from what each member is good at. Use "after" only when a card needs the result of an earlier one. After adding cards, say in one or two sentences what you put on the board and end your turn; do not do that work yourself. Use board_move when the user wants a waiting card done sooner or later, or by someone else. Use board_look when the user asks how it is going. The crew: """
 one=lambda t,n:re.sub(r"\s+"," ",str(t or "")).strip()[:n]
 def person(a):
@@ -123,7 +123,7 @@ def work(c,a):
         for d in(card(i) for i in c["after"]):
             if d and d.get("result") and (not c.get("again") or d.get("part")==c["id"]): c["_in"]=c.get("_in","")+f"\n\nResult of the earlier card \"{d['title']}\":\n{d['result'][:3000]}"+("\nFiles: "+", ".join(d["files"]) if d.get("files") else "")
         ask=P.plan.brief(c)+(c.pop("again",None) or c["body"])+c.pop("_in","")
-        b=dict(input=ask,session_id=c["sids"][-1],instructions=RULES.format(name=a["name"],job=a["job"]).strip()+memory(a)+P.setup.FILES+P.setup.SKILLS+P.setup.paints()+P.setup.without()+P.today()+P.T["_reply"])
+        b=dict(input=ask,session_id=c["sids"][-1],instructions=RULES.format(name=a["name"],job=a["job"]).strip()+memory(a)+P.setup.FILES+P.setup.SKILLS+P.setup.paints()+P.setup.without()+P.today()+P.T["_reply"]+(" [tool domains: "+", ".join(c["tools"])+"]" if c.get("tools") is not None else ""))
         use=ai_for(a,c); c["model"]=(use or P.ai.lead()).split("|",1)[-1]
         c["effort"]=P.ai.effort(c.get("level"),use,a["effort"])
         if use: b["provider"],b["model"]=use.split("|",1)
@@ -136,6 +136,7 @@ def work(c,a):
                 try: e=json.loads(line[5:])
                 except ValueError: continue
                 k=e.get("event","")
+                if e.get("tool")=="open_tools": continue   # housekeeping, not work
                 if k=="tool.started":
                     p=e.get("preview") or ""; n=P.fname(p) if e["tool"] in P.FILES else P.clean(p)[:90]; tools[e.get("tool_call_id")]=(e["tool"],n)
                     with L: c.update(steps=c["steps"]+1,now=P.say(e["tool"],0,n)); show(False)
@@ -201,7 +202,7 @@ def make(t,made,lead_):
     """One new card. made: the cards of the same list, for the numbers in "after"."""
     body=str(t.get("details") or "").strip()[:8000]; title=one(t.get("title"),90) or chats.title(body,60); af=t.get("after") if isinstance(t.get("after"),list) else [t["after"]] if t.get("after") else []
     af=[made[i-1]["id"] for i in dict.fromkeys(i for i in af if isinstance(i,int)) if 0<i<=len(made)] if lead_ else [i for i in af if card(i)]
-    i=secrets.token_hex(5); return dict(id=i,title=P.clean(title),task=body,check=str(t.get("goal") or t.get("check") or "").strip()[:1500],fix=[],tries=0,checked="",seen="",back="",max=P.plan.TRIES,writes=[],body=(title+"\n\n"+body if t.get("title") and body else body or title),who=find(t.get("who")),why="",level=t["difficulty"] if t.get("difficulty") in LEVELS else "",after=af,by="lead" if lead_ else "you",state="todo",t=time.time(),start=0,end=0,steps=0,now="",ask=None,log=[],files=[],result="",total=0,sids=["card_"+i])
+    i=secrets.token_hex(5); return dict(id=i,title=P.clean(title),task=body,check=str(t.get("goal") or t.get("check") or "").strip()[:1500],fix=[],tries=0,checked="",seen="",back="",max=P.plan.TRIES,writes=[],body=(title+"\n\n"+body if t.get("title") and body else body or title),who=find(t.get("who")),why="",level=t["difficulty"] if t.get("difficulty") in LEVELS else "",after=af,by="lead" if lead_ else "you",state="todo",t=time.time(),start=0,end=0,steps=0,now="",ask=None,log=[],files=[],result="",total=0,sids=["card_"+i],tools=[x for x in t["tools"] if x in("web","commands","pictures")] if isinstance(t.get("tools"),list) else None)
 def add(d):
     ts=d.get("tasks") if isinstance(d.get("tasks"),list) else [dict(details=d.get("text"),goal=d.get("goal"),who=d.get("who"),after=d.get("after"))]; lead_=d.get("by")=="lead"; made=[]
     ts=[t for t in ts[:10] if isinstance(t,dict)]
@@ -303,7 +304,7 @@ def act(p,d):
         if c["state"]=="todo" or held(c) and P.plan.get(c["plan"])["state"] not in P.plan.ON: return P.tr("x_ref")
         with L:
             if t and c.get("level") in LEVELS[:2]: c["level"]=LEVELS[LEVELS.index(c["level"])+1]   # not good enough: a stronger model tries
-            if t: note(c,P.tr("you_said")+P.clean(t))
+            if t: note(c,P.tr("you_said")+P.clean(t)); c["said"]=P.clean(one(t,300))
             if g and g!=c.get("check"): c["check"]=g; note(c,P.tr("p_goal",P.clean(g)))
             c.update(tries=0,checked="",saved="",report="",round=0,end=0); again=t or "This card was not finished. Look at what is already there, then finish it."
             if c.get("back") and t and c["result"]: P.proof.redo(c,"The user looked at the review and wants this: "+again); c["round"]=0   # in a loop the reviewed work is done again, not only the review

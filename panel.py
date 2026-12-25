@@ -2,7 +2,7 @@
 import json, os, queue, re, sys, threading, time, urllib.error, urllib.request as U
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import able, ai, board, chats, gateway, media, phone, plan, proof, setup
+import able, ai, better, board, chats, gateway, media, phone, plan, proof, setup
 U.install_opener(U.build_opener(U.ProxyHandler({})))   # the desk only talks to this computer; a VPN or proxy must not get in between
 R=Path(__file__).resolve().parent; W=gateway.WORK; PORT=int(os.environ.get("KIT_PORT","8841")); API=f"http://127.0.0.1:{gateway.PORT}"
 STUCK=int(os.environ.get("KIT_STUCK","180")); AGENT={}; T={}; child=None; mates={}; test=dict(state="",why="",detail="")
@@ -128,7 +128,7 @@ def born(text,since,have=()):
 routes={}   # which model the next teammates get
 def step(e):
     """One line of the log: a step of a card, of a teammate or of the lead."""
-    if e["tool"] in("tool_call","delegate_task"): return
+    if e["tool"] in("tool_call","delegate_task","open_tools"): return
     if e["sid"].startswith(("pick_","chk_","run_")) or board.detail(e): return
     m=mates.get(e["sid"]); S["last"]=time.time()
     if m:
@@ -182,6 +182,7 @@ def follow(run):
                 if not talk: talk=add("say",bare(buf),save=False,live=True); state(now=tr("n_say"))
                 else: edit(talk,text=bare(clean(buf)))
             elif k=="message.interim" and not e.get("already_streamed"): hush(); x=bare(e.get("text")); x and add("say",x)
+            elif e.get("tool")=="open_tools": pass   # housekeeping, not work
             elif k=="tool.started":
                 hush(); p=e.get("preview") or ""; n=fname(p) if e["tool"] in FILES else clean(p)[:90]; a,b=say(e["tool"],0,n),say(e["tool"],1,n)
                 it=add("do",a[:1].upper()+a[1:],save=False,busy=True,detail=clean(p)[:600] if e["tool"]=="terminal" else "",tool=e["tool"],call=e.get("tool_call_id") or "",file=n if e["tool"] in("write_file","patch") else "")
@@ -239,7 +240,7 @@ def worker():
                 state(now=tr("fl_prep")); S["_prep"]=True; note=media.told(job.files,lambda:S["state"]=="stopping"); S["_prep"]=False
                 if note is None: finish("cancelled","",{}); continue
                 edit(it,True,files=[media.show(media.files[i]) for i in job.files if i in media.files]); job=str(job)+note; state(now=tr("n_start"))
-            run=json.load(api("/v1/runs",{"input":job,"session_id":chats.idx[c]["sids"][-1],"instructions":AGENT["instructions"]+today()+board.lead()+own_tell()}))["run_id"]; state(run=run); follow(run)
+            run=json.load(api("/v1/runs",{"input":job,"session_id":chats.idx[c]["sids"][-1],"instructions":AGENT["instructions"]+today()+board.lead()+better.tell()+own_tell()}))["run_id"]; state(run=run); follow(run)
         except Exception as x:
             S["_prep"]=False; print("task error:",clean(repr(x)),flush=True)
             if S["run"]:
@@ -351,7 +352,7 @@ def forget(c):
             if x.code!=404: print("delete refused:",x.code,flush=True); return tr("x_del")
         except Exception: return tr("x_del")
     with L:
-        chats.drop(c); raw[:]=[x for x in raw if x[0]!=c]
+        chats.drop(c); better.forget(c); raw[:]=[x for x in raw if x[0]!=c]
         if S["chat"]==c: S.update(chat="",task="",state="idle",now="")
     if S["state"] not in("working","ask","stopping") and not board.busy(): chats.scrub()
     listed(); state(); return ""
@@ -381,6 +382,7 @@ def act(p,d):
     if p.startswith("/board/"): return board.act(p,d)
     if p.startswith("/ai/"): return ai.act(p,d)
     if p.startswith("/skill/"): return able.act(p,d)
+    if p.startswith("/better/"): return better.act(p,d)
     if p.startswith("/plan/"): return plan.act(p,d)
     if p=="/file/show":
         f=(media.W/str(d.get("name") or "")).resolve()
@@ -473,6 +475,8 @@ class H(BaseHTTPRequestHandler):
         if p=="/guide/state":
             k=setup.load(); return self.out(200,dict(words=setup.guide(AGENT["name"]),lang=T["_code"],lost=tr("lost"),skills=tr("sk_t"),fail=tr("x_conn"),path=clean(str(W)),busy=bool(S.get("_cfg") or setup.screen["state"]=="run"),on=dict({x:x not in (k.get("off") or []) for x in setup.SWITCH},screen=bool(k.get("screen"))),new=not k.get("tour") and not os.environ.get("KIT_NO_TOUR")))
         if p=="/skills": return self.out(200,(R/("skills.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
+        if p=="/better": return self.out(200,(R/("better.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
+        if p=="/better/state": return self.out(200,better.view())
         if p=="/skill/state": return self.out(200,able.view())
         if p=="/ai/state": ai.refresh(60); return self.out(200,ai.view())
         if p=="/board/state": return self.out(200,board.view())
@@ -525,7 +529,7 @@ class H(BaseHTTPRequestHandler):
         with L:
             v=chats.view(); c=self.path.partition("?c=")[2]
             if c not in chats.idx and c!="new": c=v[0]["id"] if v else "new"
-            first=f"event: all\ndata: {json.dumps(dict(state={k:x for k,x in view().items() if k[0]!='_'},board=board.view(),left=ai.brief(),chats=v,chat='' if c=='new' else c,items=[] if c=='new' else chats.items(c)[-600:]),ensure_ascii=False)}\n\n".encode(); subs.append(q)
+            first=f"event: all\ndata: {json.dumps(dict(state={k:x for k,x in view().items() if k[0]!='_'},board=board.view(),left=ai.brief(),better=better.brief(),chats=v,chat='' if c=='new' else c,items=[] if c=='new' else chats.items(c)[-600:]),ensure_ascii=False)}\n\n".encode(); subs.append(q)
         self.send_response(200); self.send_header("Content-Type","text/event-stream; charset=utf-8"); self.send_header("Cache-Control","no-store"); self.send_header("Connection","close"); self.end_headers(); self.close_connection=True
         try:
             self.wfile.write(first); self.wfile.flush()
@@ -570,13 +574,14 @@ def up():
 serving=False   # the page can be opened; the engine is ready a moment earlier
 def main():
     global child,serving
-    W.mkdir(parents=True,exist_ok=True); reload_words(); chats.load(tr("old_chat")); board.load(sys.modules[__name__]); able.P=ai.P=media.P=phone.P=sys.modules[__name__]; CREWLOG.unlink(missing_ok=True)
+    W.mkdir(parents=True,exist_ok=True); reload_words(); chats.load(tr("old_chat")); board.load(sys.modules[__name__]); better.load(sys.modules[__name__]); able.P=ai.P=media.P=phone.P=sys.modules[__name__]; CREWLOG.unlink(missing_ok=True)
     if setup.load().get("done") and gateway.python():
         chats.scrub(); setup.config(setup.load()["provider"],setup.load()["model"])   # settings of this kit version
         print("Starting Hermes...",flush=True)
         if not restart(): print("Hermes did not start. See",gateway.LOGS/"gateway.txt",flush=True)
     for f in(worker,tick,board.loop,ai.warm): threading.Thread(target=f,daemon=True).start()
     srv=ThreadingHTTPServer(("127.0.0.1",PORT),H); phone.start(); serving=True; url=f"http://127.0.0.1:{PORT}"; print(url,flush=True)
+    if not os.environ.get("KIT_NO_TOUR"): threading.Thread(target=lambda:[(better.newer(),time.sleep(3600)) for _ in iter(int,1)],daemon=True).start()
     if os.environ.get("KIT_PARENT"): threading.Thread(target=with_parent,args=(srv,int(os.environ["KIT_PARENT"])),daemon=True).start()
     if "--open" in sys.argv: import webbrowser; webbrowser.open(url)
     try: srv.serve_forever()
