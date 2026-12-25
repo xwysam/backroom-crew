@@ -13,5 +13,5 @@ ok "a first installation reaches the desk" 'up 900'; sleep 8; screencapture -x "
 ok "the desk speaks for a Mac" 'curl -s http://127.0.0.1:8841/words | grep -q "\"_os\": *\"mac\""'
 kill -TERM $P; ok "the app itself quits" 'left'; ok "quitting ends the desk" 'gone'
 "$A" >>"$O/app.txt" 2>&1 & P=$!; ok "the second start is quick" 'up 45'; kill -9 $P; ok "a crash of the window ends the desk too" 'gone'
-cp "$BC_DIR"/*-log.txt $O/ 2>/dev/null; E=$(ls -t "$BC_DIR"/engine/installs/*/environments/*/venv/bin/python | head -1); ok "the engine is there" '[ -x "$E" ]'; web() { "$E" -c 'import urllib.request as u; print(u.urlopen("https://pypi.org/simple/pip/",timeout=30).status)' 2>&1 | tail -1; }; echo "     without help: $(env -u SSL_CERT_FILE bash -c "$(declare -f web); E='$E'; web")"; ok "the engine reaches the internet safely" '[ "$(SSL_CERT_FILE=/etc/ssl/cert.pem web)" = 200 ]'
+cp "$BC_DIR"/*-log.txt $O/ 2>/dev/null; E=$(ls -t "$BC_DIR"/engine/installs/*/environments/*/venv/bin/python | head -1); ok "the engine is there" '[ -x "$E" ]'; web() { "$E" -c 'import urllib.request as u; print(u.urlopen("https://pypi.org/simple/pip/",timeout=30).status)' 2>&1 | tail -1; }; ok "the engine reaches the internet safely" '[ "$(web)" = 200 ]'
 echo "$E" > $O/engine.txt; echo "$D/Backroom Crew.app/Contents/Helpers/whisper-cli" > $O/ears.txt; exit $bad
