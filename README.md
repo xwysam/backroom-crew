@@ -164,7 +164,15 @@ The desk is a small Python program that listens only on your own computer. The e
 2. Double-click it and press Install. It takes a few minutes and about 2.5 GB. No administrator password is needed.
 3. The app opens by itself and guides you through the rest.
 
-**Windows will probably warn you about an "unknown publisher".** The file is not code-signed yet. Compare its SHA-256 with `SHA256SUMS.txt` in the release, or build it yourself from this source.
+**Or with one line.** Press the Windows key, type `powershell`, press Enter and paste this:
+
+```powershell
+irm https://raw.githubusercontent.com/xwysam/backroom-crew/main/get.ps1 | iex
+```
+
+It downloads the same file, compares it with the published checksum and opens it. [Read the script](get.ps1) first if you like.
+
+**When you download with the browser, Windows will probably warn you about an "unknown publisher".** The file is not code-signed yet. With the command that window normally does not appear; Smart App Control, where it is on, can still block the program. Compare its SHA-256 with `SHA256SUMS.txt` in the release, or build it yourself from this source.
 
 Needs 64-bit Windows 10 or 11, 6 GB of free disk space and an internet connection.
 
