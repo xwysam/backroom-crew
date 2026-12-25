@@ -4,6 +4,8 @@
 
 # Backroom Crew
 
+[![Newest version](https://img.shields.io/github/v/release/xwysam/backroom-crew?label=newest%20version&color=e0a800)](https://github.com/xwysam/backroom-crew/releases/latest)
+
 ### The self-evaluating, self-correcting AI workforce for your own PC. One instruction in, verified work out.
 
 Most AI assistants answer and hope for the best. Backroom Crew plans, executes, **verifies its own work, repairs what falls short, and learns from every job it finishes**.
@@ -61,7 +63,7 @@ goal ──► plan ──► do ──► self-check ──► independent chec
 - Tools are organised in domains, such as web, commands and pictures. Each step starts with only the domains it needs and opens others on demand.
 - Easy steps go to a light model, demanding ones to a strong model that thinks longer.
 - Whoever checks a step sees the finished text files at once instead of fetching them one by one.
-- In one small two-step test job, version 0.4 used about half the tokens of version 0.3. Your numbers will differ.
+- In one small two-step test job, sorting the tools by domain cut the tokens to about half. Your numbers will differ.
 
 ## What the crew can do
 
