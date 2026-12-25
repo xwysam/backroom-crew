@@ -1,9 +1,16 @@
 name: kit-meter
-version: 1.0.0
-description: "Writes how many tokens each conversation uses, and the summary when Hermes compacts it, for the desk to show. Changes nothing."
+version: 1.1.0
+description: "Writes how many tokens each conversation uses, and the summary when Hermes compacts it, for the desk to show. Lets the lead wait for its teammates and use the task board."
 author: "backroom-crew"
 provides_hooks:
   - pre_api_request
   - post_api_request
   - post_auxiliary_call
   - post_compaction
+  - pre_tool_call
+  - subagent_start
+  - subagent_stop
+  - on_session_end
+provides_tools:
+  - board_add
+  - board_look

@@ -1,0 +1,6 @@
+name: kit-files
+version: 1.0.0
+description: "Lets every model work with pictures, documents, recordings and videos: the desk on this computer turns them into still pictures and text first."
+author: "backroom-crew"
+provides_tools:
+  - open_file

@@ -7,9 +7,9 @@ body{margin:0;background:var(--page);color:var(--ink);font:19px/1.65 "HarmonyOS 
 main{width:min(720px,100%);margin:auto;padding:28px 22px 40px}
 #n{color:var(--soft);font-size:16px;margin:0}h1{font-size:clamp(29px,5.4vw,46px);line-height:1.22;margin:4px 0 8px}#sub{margin:0 0 24px;color:var(--soft)}
 button,input,a.btn{font:inherit;color:inherit}button,a.btn{cursor:pointer;border:0;border-radius:10px;min-height:56px;padding:12px 24px;background:#fff;text-align:left;text-decoration:none;display:inline-block}
-.pick{display:block;width:100%;margin:0 0 12px;padding:16px 22px;box-shadow:inset 0 0 0 2px #cad7da}.pick b{display:block;font-size:24px;line-height:1.35}.pick span{color:var(--soft);font-size:17px}
+.pick{display:block;width:100%;margin:0 0 12px;padding:16px 22px;box-shadow:inset 0 0 0 2px #cad7da}.pick b{display:block;font-size:24px;line-height:1.35}.pick span{display:block;color:var(--soft);font-size:17px}.pick .cost{color:var(--work);font-weight:700;font-size:16px}a.su{display:inline-block;margin:10px 0 0 14px;font-size:17px;color:var(--work)}
 .pick:hover,.pick[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--work)}.pick[aria-pressed=true]{background:#d8eaec}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two .pick{margin:0;height:100%}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}.three .pick{margin:0;padding:10px 14px}.three .pick b{font-size:18px}
+.pick em{float:right;font-style:normal;color:var(--work);font-weight:700;font-size:19px;line-height:1.7;margin-left:16px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two .pick{margin:0;height:100%}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}.three .pick{margin:0;padding:10px 14px}.three .pick b{font-size:18px}
 .go{background:var(--ink)!important;color:#fff!important;font-weight:700}button:disabled{opacity:.45;cursor:default}
 ol{padding-left:1.5em;margin:0 0 20px}li{margin:6px 0;padding-left:4px}
 label{display:block;font-weight:700;margin:20px 0 6px}input{width:100%;min-height:56px;border:2px solid var(--soft);border-radius:10px;padding:10px 16px;background:#fff}
@@ -21,12 +21,14 @@ details{font-size:16px;color:var(--soft)}details pre{white-space:pre-wrap;overfl
 :focus-visible{outline:3px solid var(--ask);outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}h1:focus{outline:none;box-shadow:none}
 @media(max-width:560px){main{margin:0 auto;padding-top:20px}.two{grid-template-columns:1fr}.three{grid-template-columns:1fr 1fr}nav button{flex:1;text-align:center}}
 @media(prefers-reduced-motion:reduce){.wait{animation:none}#bar i{transition:none}}
-:lang(ja){font-family:"Yu Gothic UI","Hiragino Sans",sans-serif}:lang(ko){font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}:lang(zh-TW){font-family:"Microsoft JhengHei UI","PingFang TC",sans-serif}</style><div id="bar"><i></i></div><main><p id="n"></p><h1 id="h" tabindex="-1"></h1><p id="sub"></p><div id="b"></div><p id="err" class="bad" role="alert" hidden></p><nav><button id="back" hidden></button><button id="next" class="go" hidden></button></nav></main>
+:lang(ja){font-family:"Yu Gothic UI","Hiragino Sans",sans-serif}:lang(ko){font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}:lang(zh-TW){font-family:"Microsoft JhengHei UI","PingFang TC",sans-serif}</style><link rel="stylesheet" href="/app.css"><script src="/app.js"></script><div id="bar"><i></i></div><main><p id="n"></p><h1 id="h" tabindex="-1"></h1><p id="sub"></p><div id="b"></div><p id="err" class="bad" role="alert" hidden></p><nav><button id="back" hidden></button><button id="next" class="go" hidden></button></nav></main>
 <script>
-const $=i=>document.getElementById(i),f=(k,...a)=>(L[k]||k).replace(/\{(\d)\}/g,(_,i)=>a[i]);let L={},s={},step=1,ai='',key='',card='',name='',timer=0,busy=false;
+const $=i=>document.getElementById(i),f=(k,...a)=>(L[k]||k).replace(/\{(\d)\}/g,(_,i)=>a[i]);const add=new URLSearchParams(location.search).get('add');let L={},s={},step=1,ai='',key='',card='',name='',timer=0,busy=false,set=false;   // set: everything is connected, so each setting stands alone (step 0 is their list)
+
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},get=async p=>(await fetch(p)).json();
 async function send(p,d={}){$('err').hidden=true;try{const j=await(await fetch('/setup/'+p,{method:'POST',headers:{'X-Kit':'1'},body:JSON.stringify(d)})).json();if(j.error)throw j.error;return true}catch(e){$('err').textContent=typeof e=='string'?e:L.lost;$('err').hidden=false;return false}}
-const pick=(t,x,on,fn)=>{const b=el('button','pick');b.type='button';b.append(el('b','',t));if(x)b.append(el('span','',x));if(on!=null)b.setAttribute('aria-pressed',on);b.onclick=fn;return b};
+const cost=c=>!c?'':c.startsWith('co_')?L[c]:f('co_job',c);
+const pick=(t,x,on,fn,c)=>{const b=el('button','pick');b.type='button';b.append(el('b','',t));if(c)b.append(el('span','cost',c));if(x)b.append(el('span','',x));if(on!=null)b.setAttribute('aria-pressed',on);b.onclick=fn;return b};
 const list=a=>{const o=el('ol');a.forEach(x=>o.append(el('li','',x)));return o};
 const link=(t,u,c='btn go')=>{const a=el('a',c,t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';return a};
 function next(t,fn,on=true){const b=$('next');b.hidden=false;b.textContent=t;b.disabled=!on;b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;try{await fn()}finally{busy=false;if($('next')===b&&b.onclick)b.disabled=false}}}
@@ -34,33 +36,49 @@ function show(n){step=n;clearInterval(timer);busy=false;draw();aim();scrollTo(0,
 // Enter always confirms: focus the choice that is already right, or press the main button
 const aim=()=>(document.querySelector('.pick[aria-pressed=true]')||document.querySelector('#b .pick')||$('h')).focus();
 addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.repeat&&!e.target.closest('button,a,input,summary')&&!$('next').hidden&&!$('next').disabled){e.preventDefault();$('next').click()}});
-function page(h,sub,...x){$('h').textContent=h;$('sub').textContent=sub||'';$('sub').hidden=!sub;$('b').replaceChildren(...x);$('n').textContent=f('g_of',step);$('bar').firstChild.style.width=step*20+'%';$('err').hidden=true;$('next').hidden=true;$('back').hidden=step<2;$('back').textContent=L.g_back;document.documentElement.lang=L._code}
-$('back').onclick=async()=>{if(step==3||step==4)await send('cancel');show(step==4&&ai=='chatgpt'?2:step-1)};
+function page(h,sub,...x){$('h').textContent=h;$('sub').textContent=sub||'';$('sub').hidden=!sub;$('b').replaceChildren(...x);$('n').textContent=add?L.ai_add:set?(step?L.settings:''):f('g_of',step);$('bar').hidden=set;$('bar').firstChild.style.width=step*20+'%';$('err').hidden=true;$('next').hidden=true;$('back').hidden=!set&&step<2;$('back').textContent=set&&!step?L.b_chat:L.g_back;document.documentElement.lang=L._code}
+$('back').onclick=async()=>{if(step==3||step==4)await send('cancel');if(add&&(step<4||ai=='chatgpt')){location='/ai';return}if(add&&ai.startsWith('own_')){ai='own';show(3);return}if(set){if(!step)location='/';else{const k=step==4&&s.keys[ai];if(k&&ai.startsWith('own_'))ai='own';show(step==3?2:k?3:step==4?2:0)}return}if(step==4&&ai.startsWith('own_'))ai='own';show(step==4&&ai=='chatgpt'?2:step-1)};
 function draw(){
  if(!s.engine){page(L.engine,L.engine_s,link(L.b_engine,'https://hermes-agent.nousresearch.com/docs/'));$('n').textContent='';return}
- if(step==1){const g=el('div','three');g.append(...Object.entries(s.langs).map(([k,n])=>{const b=pick(n,'',s.kit.lang==k,async()=>{if(await send('lang',{lang:k})){L=await get('/words');s=await get('/setup/state');show(2)}});b.lang=k;return b}));page(L.g1,L.g1s,g)}
- if(step==2)page(L.g2,L.g2s,...['chatgpt','other'].map(k=>pick(L['a_'+k],L['a_'+k+'_s'],k==(ai&&s.keys[ai]?'other':ai),()=>{ai=k=='other'?(s.keys[ai]?ai:'openrouter'):k;show(3)})));
- if(step==3)s.keys[ai]?keys():login();
+ if(step==0)return home();
+ if(step==1){const g=el('div','three');g.append(...Object.entries(s.langs).map(([k,n])=>{const b=pick(n,'',s.kit.lang==k,async()=>{if(await send('lang',{lang:k})){L=await get('/words');s=await get('/setup/state');show(set?0:2)}});b.lang=k;return b}));page(L.g1,set?'':L.g1s,g)}
+ if(step==2)page(L.g2,L.g2s,...['chatgpt','other'].map(k=>pick(L['a_'+k],L['a_'+k+'_s'],k==(ai&&s.keys[ai]?'other':ai),()=>{ai=k=='other'?(s.keys[ai]&&!ai.startsWith('own_')?ai:/^zh(-CN)?$/.test(L._code)?'deepseek':'gemini'):k;show(3)},L[k=='other'?'co_other':'co_gpt'])));
+ if(step==3)s.keys[ai]||ai=='own'?keys():login();
  if(step==4)test();
  if(step==5)cards()}
+async function home(){s=await get('/setup/state');if(step)return;ai=s.kit.which||'';card=name='';const c=s.cards[s.kit.card]||s.cards.general,row=(t,now,x,fn)=>{const b=pick(t,x,null,fn);if(now)b.prepend(el('em','',now));return b};
+ page(L.settings,L.set_s,row(L.set_lang,s.langs[s.kit.lang],'',()=>show(1)),row(L.set_ai,label(),'',()=>show(2)),row(L.set_who,s.kit.name||c.name,L.set_who_s,()=>show(5)),row(L.ai_t,'',L.set_ais_s,()=>location='/ai'));$('h').focus()}
 async function login(){page(L['g3_'+ai],'',el('div','wait'),el('p','',L.login_open));if(await send('login',{kind:ai}))watch();else next(L.login_retry,login)}
 function watch(){clearInterval(timer);let shown='';const t=async()=>{const d=(await get('/setup/state')).login;if(step!=3||d.kind!=ai)return;if(d.state=='ok')return show(4);const sig=d.state+d.url+d.code;if(sig==shown)return;shown=sig;
   if(d.state=='wait'){const x=[el('div','wait'),list(L.login_how)];if(d.code)x.push(el('p','note',L.login_code),el('p','code',d.code));if(d.url)x.push(link(L.login_link,d.url,''));x.push(el('p','note',L.login_safe));page(L['g3_'+ai],'',...x)}
   if(d.state=='fail'){page(L['g3_'+ai],'',el('p','bad',L.login_fail),list(L.login_how));next(L.login_retry,async()=>{shown='';if(await send('login',{kind:ai}))await t()})}};
  timer=setInterval(t,1200);t()}
-function keys(){const[n,u]=s.keys[ai],g=el('div','three');for(const[k,v]of Object.entries(s.keys))g.append(pick(v[0],'',k==ai,()=>{ai=k;key='';show(3)}));
- const l=el('label','',L.key_label),i=el('input');i.type='password';i.id='k';i.autocomplete='off';i.spellcheck=false;l.htmlFor='k';i.oninput=()=>{key=i.value;$('next').disabled=!key.trim()};
- page(L.g3_other,L.key_which,g,list(L.key_how.map(x=>x.replace('{0}',n))),link(L.b_getkey,u,'btn'),l,i,el('p','note',L.key_safe),el('p','note',f('key_cost',n)));
- next(L.b_connect,async()=>{if(await send('key',{which:ai,key})){key='';i.value='';show(4)}},false);i.onkeydown=e=>{if(e.key=='Enter'&&!$('next').disabled)$('next').click()}}
+// a drawn web page: where the button is and what it is called
+const mock=x=>{const m=el('div','mock');m.setAttribute('aria-hidden','true');const s=el('div');s.append(el('i'),el('i'),el('i','on'),el('i'));const p=el('div');p.append(el('u'),el('u'),el('b','',x),el('u'));m.append(s,p);return m};
+const lab=(id,t,x,hint)=>{const l=el('label','',t),i=el('input');i.id=id;l.htmlFor=id;i.autocomplete='off';i.spellcheck=false;Object.assign(i,x||{});return hint?[l,el('p','note hint',hint),i]:[l,i]};
+const OF=[[/^sk-or-/,'openrouter'],[/^sk-ant-/,'anthropic'],[/^AIza/,'gemini'],[/^xai-/,'grok'],[/^sk-proj-/,'openai']];
+function tiles(){const g=el('div','three');for(const[k,v]of Object.entries(s.keys))if(!k.startsWith('own_'))g.append(pick(v[0],L['tag_'+v[3]],k==ai,()=>{ai=k;show(3)},cost(v[4])));g.append(pick(L.own_t,'',ai=='own',()=>{ai='own';show(3)}));return g}
+function stuck(n){const d=el('details','stuck');d.append(el('summary','',L.k_stuck),...L.k_help.map(([q,a])=>{const x=el('div');x.append(el('b','',q),el('p','',a));return x}));
+ if(s.kit.done){const b=el('button','btn',f('k_ask',s.kit.name||(s.cards[s.kit.card]||s.cards.general).name));b.type='button';b.onclick=()=>{sessionStorage.say=f('k_ask_m',n);location='/'};d.append(b,el('p','note',L.k_ask_s))}return d}
+function keys(){if(ai=='own')return own();const[n,u,btn,pay,,su]=s.keys[ai],o=el('ol','way'),li=(t,...x)=>{const l=el('li');l.append(el('p','',t),...x);o.append(l)};
+ li(f('k_open',n),link(f('k_go',n),u,'btn'),...(su?[link(L.su,su,'su')]:[]));li(L['k_'+pay]);li(f('k_btn',btn),mock(btn));const[l,i]=lab('k',L.key_label,{type:'password',value:key}),is=el('p','note');is.setAttribute('role','status');li(L.k_copy,l,i,is,el('p','note',L.key_safe));
+ page(L.g3_other,L.key_which,tiles(),o,el('p','note',f('key_cost',n)),el('p','note',L.co_note),stuck(n));if(keys.said){is.textContent=f('k_is',n);keys.said=false}
+ i.oninput=()=>{key=i.value;$('next').disabled=!key.trim();const m=OF.find(([r])=>r.test(key.trim()));if(m&&m[1]!=ai&&s.keys[m[1]]){ai=m[1];keys.said=true;show(3);$('k').focus()}};
+ next(L.b_connect,async()=>{if(await send('key',{which:ai,key})){key='';i.value='';show(4)}},!!key.trim());i.onkeydown=e=>{if(e.key=='Enter'&&!$('next').disabled)$('next').click()}}
+function own(){const g=el('div','three small'),[nl,nm]=lab('on',L.own_name,{maxLength:40}),[ul,uh,ur]=lab('ou',L.own_url_l,{placeholder:'https://api.example.com/v1',inputMode:'url'},L.own_url_s),[kl,k]=lab('k',L.own_key0,{type:'password',value:key}),[ml,mh,md]=lab('om',L.own_model_l,{},L.own_model_s),box=el('div'),at=el('p');box.hidden=true;box.append(ml,mh,md);
+ for(const[n,u,p,,c,su]of s.others)g.append(pick(n,'',null,e=>{nm.value=n;ur.value=u;at.replaceChildren(...(p?[link(f('k_go',n),p,'btn')]:[]),...(su?[link(p?L.su:f('k_go',n),su,p?'su':'btn')]:[]));g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b==e.currentTarget));ok();(p?k:$('next')).focus()},cost(c)));
+ const ok=()=>{key=k.value;$('next').disabled=!ur.value.trim()};nm.oninput=ur.oninput=k.oninput=ok;
+ page(L.own_t,L.own_s,tiles(),el('h2','',L.own_pick),g,el('p','note',L.co_note),at,ul,uh,ur,kl,k,el('p','note',L.key_safe),box,nl,nm,el('p','note',L.own_note),stuck(L.own_t));
+ next(L.b_connect,async()=>{$('err').hidden=true;$('next').textContent=L.fl_look;try{const j=await(await fetch('/setup/own',{method:'POST',headers:{'X-Kit':'1'},body:JSON.stringify({name:nm.value,url:ur.value,key:k.value,model:md.value})})).json();if(j.error)throw j.error;if(j.ask){box.hidden=false;md.focus();return}key='';ai=j.id;s=await get('/setup/state');show(4)}catch(e){$('err').textContent=typeof e=='string'?e:L.lost;$('err').hidden=false}finally{if(step==3)$('next').textContent=L.b_connect}},!!ur.value)}
 const label=()=>s.keys[ai]?s.keys[ai][0]:L['a_'+ai];
-async function test(){page(L.g4,L.g4s,el('div','wait'));if(!await send('test',{which:ai}))return;timer=setInterval(async()=>{const d=(await get('/setup/state')).test;if(step!=4||d.state=='run'||!d.state)return;clearInterval(timer);
-  if(d.state=='ok'){page(f('g4ok',label()),'');next(L.g_next,()=>show(5))}else{const x=[el('p','',L[d.why]||L.test_fail)];if(d.detail){const q=el('details');q.append(el('summary','',L.details),el('pre','',d.detail));x.push(q)}page(L.g4bad,'',...x);next(L.b_retry,()=>show(4))}},1000)}
+async function test(){page(L.g4,L.g4s,el('div','wait'));if(!await send('test',{which:ai,keep:!!add}))return;timer=setInterval(async()=>{const d=(await get('/setup/state')).test;if(step!=4||d.state=='run'||!d.state)return;clearInterval(timer);
+  if(d.state=='ok'){page(f('g4ok',label()),add?L.ai_added:'');next(add||set?L.ai_done:L.g_next,()=>{if(add)location='/ai';else show(set?0:5)})}else{const x=[el('p','',L[d.why]||L.test_fail)];if(d.detail){const q=el('details');q.append(el('summary','',L.details),el('pre','',d.detail));x.push(q)}page(L.g4bad,'',...x);next(L.b_retry,()=>show(4))}},1000)}
 async function cards(){s=await get('/setup/state');if(step!=5)return;card=card||s.kit.card||'general';if(!s.cards[card])card='general';const g=el('div','two');for(const[k,c]of Object.entries(s.cards))g.append(pick(c.name,c.job,k==card,()=>{card=k;name='';cards()}));
  const l=el('label','',L.g5name),i=el('input');i.id='nm';l.htmlFor='nm';i.maxLength=20;i.value=name||(s.kit.card==card&&s.kit.name)||s.cards[card].name;i.oninput=()=>name=i.value;
  const sw=el('label','sw'),sc=el('input'),st=el('p','note');sc.type='checkbox';sc.id='scr';sc.checked=s.screen.on;st.setAttribute('role','status');sw.append(sc,L.g5screen);
  const see=async()=>{const d=(await get('/setup/state')).screen;if(step!=5||!sc.isConnected)return clearInterval(timer);if(d.state=='run')return;clearInterval(timer);sc.disabled=false;$('next').disabled=false;s.screen=d;sc.checked=d.on;st.className=d.state=='fail'?'bad':'note';st.textContent=d.state=='fail'?L.scr_fail:d.on?L.scr_ok:L.g5screen_s};
  const hold=()=>{sc.disabled=true;$('next').disabled=true;st.className='note';st.textContent=L.scr_wait;clearInterval(timer);timer=setInterval(see,1500)};
  st.textContent=L.g5screen_s;sc.onchange=async()=>{const on=sc.checked;sc.disabled=true;if(await send('screen',{on}))hold();else{sc.checked=!on;sc.disabled=false}};
- page(L.g5,L.g5s,g,l,i,el('p','note',L.g5ask),sw,st);next(L.b_finish,async()=>{if(await send('card',{card,name:i.value}))location='/'});i.onkeydown=e=>{if(e.key=='Enter')$('next').click()};$('h').focus();if(s.screen.state=='run'){sc.checked=true;hold()}}
-(async()=>{s=await get('/setup/state');L=await get('/words');if(!s.kit.lang){const n=navigator.language,k=s.hint||(/^zh-(TW|HK|MO|Hant)/i.test(n)?'zh-TW':Object.keys(s.langs).find(k=>k==n.split('-')[0]))||'en';await send('lang',{lang:k});L=await get('/words');s=await get('/setup/state')}ai=s.kit.which||'';show(1)})();
+ page(set?L.set_who:L.g5,set?'':L.g5s,g,l,i,el('p','note',L.g5ask),sw,st);next(set?L.p_save:L.b_finish,async()=>{if(await send('card',{card,name:i.value})){if(set)show(0);else location='/'}});i.onkeydown=e=>{if(e.key=='Enter')$('next').click()};$('h').focus();if(s.screen.state=='run'){sc.checked=true;hold()}}
+(async()=>{s=await get('/setup/state');L=await get('/words');if(!s.kit.lang){const n=navigator.language,k=s.hint||(/^zh-(TW|HK|MO|Hant)/i.test(n)?'zh-TW':Object.keys(s.langs).find(k=>k==n.split('-')[0]))||'en';await send('lang',{lang:k});L=await get('/words');s=await get('/setup/state')}ai=add||s.kit.which||'';set=!add&&!!s.kit.done;show(add?3:set?(location.hash=='#ai'?2:0):1)})();
 </script></html>

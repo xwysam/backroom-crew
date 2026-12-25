@@ -2,12 +2,33 @@
 import json, os, queue, re, sys, threading, time, urllib.error, urllib.request as U
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import chats, gateway, setup
+import able, ai, board, chats, gateway, media, phone, plan, proof, setup
+U.install_opener(U.build_opener(U.ProxyHandler({})))   # the desk only talks to this computer; a VPN or proxy must not get in between
 R=Path(__file__).resolve().parent; W=gateway.WORK; PORT=int(os.environ.get("KIT_PORT","8841")); API=f"http://127.0.0.1:{gateway.PORT}"
 STUCK=int(os.environ.get("KIT_STUCK","180")); AGENT={}; T={}; child=None; mates={}; test=dict(state="",why="",detail="")
-def reload_words(): T.clear(); T.update(setup.words()); AGENT.clear(); AGENT.update(setup.card())
+def reload_words():
+    for d,n in((T,setup.words()),(AGENT,setup.card())):   # never empty in between: other pages read them all the time
+        d.update(n); [d.pop(k,None) for k in list(d) if k not in n]
 def tr(k,*a):
     v=T.get(k,k); return v.format(*a) if a else v
+def own_():
+    """Extra screens of the user's own, from home/own/screens.py: view() gives a list, pic(name) gives (bytes, type). Not there for most people."""
+    f=gateway.HOME/"own"/"screens.py"
+    if not f.is_file(): return None
+    try:
+        import importlib.util as iu
+        s=iu.spec_from_file_location("own_screens",f); m=iu.module_from_spec(s); s.loader.exec_module(m); return m
+    except Exception as e: print("own screens:",type(e).__name__,e,file=sys.stderr); return None
+own=own_()
+def guests():
+    """AIs those screens bring along: ais() lists them, api(path, data, method, lead) answers for them the way Hermes does, or gives None."""
+    try: return own.ais() if own and hasattr(own,"ais") else []
+    except Exception as e: print("own screens:",type(e).__name__,e,file=sys.stderr); return []
+setup.GUESTS=guests
+def own_tell():
+    """What those screens want the lead to know, fresh for every job."""
+    try: return "\n"+str(own.tell())[:4000] if own and hasattr(own,"tell") else ""
+    except Exception as e: print("own screens:",type(e).__name__,e,file=sys.stderr); return ""
 L=threading.RLock(); subs=[]; raw=[]; waiting=[]; S=dict(state="idle",paused=False,task="",now="",steps=0,start=0,last=0,run="",ask=None,chat=""); wake=threading.Event()
 
 SECRET=[(re.compile(p,re.I),r) for p,r in ((r"\b(sk|pk|ghp|gho|hf|xox[abp]|AKIA|AIza)[-_A-Za-z0-9]{12,}","***"),(r"(bearer\s+)\S{8,}",r"\1***"),
@@ -16,13 +37,18 @@ def clean(t):
     t=str(t or "")
     for p,r in SECRET: t=p.sub(r,t)
     return t
+def bare(t): return re.sub(r"(?m)^\s*MEDIA:.*$\n?","",str(t or "")).strip()   # Hermes adds a line for chat apps when a file was made; here the picture itself is shown
 def fname(p): return clean(re.split(r"[\\/]",str(p).strip().strip('"'))[-1])[:80]
-FILES=("write_file","patch","read_file")
-def say(tool,i,n): return T.get("t_"+tool,T["t_other"])[i].format(n)
+FILES=("write_file","patch","read_file","open_file","vision_analyze")
+def say(tool,i,n): return T["t_"+tool][i].format(n) if "t_"+tool in T else T["t_other"][i].format(tool)
 def api(path,data=None,timeout=30,method=None):
+    if own and hasattr(own,"api") and (r:=own.api(path,data,method,setup.load())) is not None: return r
     q=U.Request(API+path,json.dumps(data).encode() if data is not None else None,{"Authorization":"Bearer "+gateway.key(),"Content-Type":"application/json"},method=method)
     return U.urlopen(q,timeout=timeout)
-def view(): return dict(S,cap=setup.load().get("compact") or setup.CAPS[1],caps=setup.CAPS,agent={k:AGENT[k] for k in("name","job")},waiting=[dict(c=c,text=clean(w)) for c,w in waiting],stuck=S["state"]=="working" and time.time()-S["last"]>STUCK,time=time.time())
+def today():
+    """The date where the user lives. Web pages and tools often show another time zone, and then today's news looks old or like tomorrow's."""
+    t=time.localtime(); z=time.strftime("%z",t); return f" Today is {('Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday')[t.tm_wday]}, {time.strftime('%Y-%m-%d',t)}, for the user (time zone UTC{z[:3]}:{z[3:]}). \"Today\" and \"tomorrow\" mean these days, not the date in UTC."
+def view(): return dict(S,cap=setup.load().get("compact") or setup.CAPS[1],caps=setup.CAPS,agent={k:AGENT[k] for k in("name","job")},waiting=[dict(c=c,text=getattr(w,"show","") or clean(w)) for c,w in waiting],stuck=S["state"]=="working" and time.time()-S["last"]>STUCK,time=time.time())
 def push(kind,d):
     m=f"event: {kind}\ndata: {json.dumps(d,ensure_ascii=False)}\n\n".encode()
     for q in subs[:]:
@@ -30,15 +56,16 @@ def push(kind,d):
         except queue.Full: subs.remove(q)
 def state(**k):
     with L: S.update(k); push("state",view())
-def add(kind,text,save=True,**k):
+def add(kind,text,save=True,c="",**k):
     with L:
-        its=chats.items(S["chat"]); it=dict(id=max((i["id"] for i in its),default=0)+1,c=S["chat"],t=time.time(),kind=kind,text=clean(text),**k); its.append(it); push("item",it)
+        c=c or S["chat"]; its=chats.items(c); it=dict(id=max((i["id"] for i in its),default=0)+1,c=c,t=time.time(),kind=kind,text=clean(text),**k); its.append(it); push("item",it)
         if save: chats.keep(it)
         return it
 def edit(it,save=False,**k):
     with L:
         it.update(k); push("item",it)
         if save: chats.keep(it)
+class Msg(str): files=()   # the user's words, with the files that came with them
 def listed(): push("chats",chats.view())
 def measure(c):
     """Show new token numbers, and a line in the conversation when Hermes compacted it."""
@@ -50,28 +77,97 @@ def measure(c):
 def chats_k(n): return f"{n/1000:.1f}k" if n and n>=1000 else str(n or 0)
 
 CREWLOG=chats.METER/"crew.jsonl"   # written by the kit-meter plugin
+CU=dict(capture="look",list_apps="apps",list_windows="apps",focus_app="focus",drag="drag",scroll="scroll",type="type",key="type",set_value="set",wait="wait")
+def tell(tool,a,i):
+    """One step in plain words. i: 0 while it runs, 1 afterwards."""
+    a=a if isinstance(a,dict) else {}
+    if tool=="computer_use":
+        n=clean(a.get("text") or a.get("keys") or a.get("key") or a.get("value") or a.get("app") or a.get("app_name") or "")[:80]; return tr("cu_"+CU.get(str(a.get("action")),"click"))+(": "+n if n else "")
+    n=str(a.get("path") or a.get("image_url") or a.get("command") or a.get("query") or a.get("pattern") or a.get("url") or next(iter(a.get("urls") or []),"") or (a.get("name") if tool=="skill_view" else "") or ""); return say(tool,i,fname(n) if tool in FILES else clean(n)[:90])
+def flat(v):
+    if isinstance(v,dict):
+        if isinstance(v.get("output"),str) and v["output"].strip(): v={**({k:v[k] for k in("exit_code","error") if v.get(k)}),"output":v["output"]}; 
+        return "\n".join(f"{k}: {x if isinstance(x,str) else json.dumps(x,ensure_ascii=False)}" for k,x in v.items() if x not in(None,"",[],{}))
+    return v if isinstance(v,str) else json.dumps(v,ensure_ascii=False)
+def inside(e):
+    """What went into a step and what came out."""
+    a=clean(flat(e.get("args") or {}))[:1200]; g=clean(flat(e.get("got") or ""))[:1500] if e["is"]=="did" else ""; return "\n\n".join(x for x in(tr("step_in")+"\n"+a if a else "",tr("step_out")+"\n"+g if g else "") if x)
+KIND=dict(write_file="write",patch="write",terminal="term",process="term",web_search="web",web_extract="web",read_file="read",search_files="read",open_file="read",vision_analyze="read",computer_use="mouse")
+def screen(e):
+    """What this step looks like on the worker's little screen."""
+    a=e.get("args") if isinstance(e.get("args"),dict) else {}; g=e.get("got") if e["is"]=="did" else ""; k=KIND.get(e["tool"],"tool")
+    h=tell(e["tool"],a,0) if k in("mouse","tool") else fname(a.get("path") or a.get("image_url") or a.get("pattern") or "") if k in("write","read") else clean(a.get("command") or a.get("query") or a.get("url") or next(iter(a.get("urls") or []),"") or "")[:160]
+    b=(a.get("content") or a.get("new_string") or a.get("patch") or "") if k=="write" else flat(g)
+    if e["tool"] in("delegate_task","board_add"): b="\n".join(str(x.get("goal") or x.get("title") or "") for x in (a.get("tasks") or [a]) if isinstance(x,dict))
+    if k=="mouse":
+        pics=S.setdefault("_shots",{}); new=e.get("shot") or ""; pics[e["sid"]]=new or pics.get(e["sid"],"")
+        return dict(k=k,h=h,b="",shot=pics[e["sid"]],new=bool(new),at=e.get("at"),hit=str(a.get("action") or "") in("click","double_click","right_click","middle_click"))
+    return dict(k=k,h=h,b=clean(b)[:900])
+def named(goal):
+    """The lead starts a goal with the name of the crew member who gets it."""
+    for a in board.crew():
+        m=re.match(r"\W{0,3}"+re.escape(a["name"])+r"\W{0,2}[:：,，]\s*",goal,re.I)
+        if m: return a,goal[m.end():]
+    return None,goal
+def made(e):
+    """The finished picture of this step, as a file in the work folder. The kit-files plugin puts it there."""
+    g=e.get("got"); p=str(g.get("image") or "") if e["is"]=="did" and e["tool"]=="image_generate" and isinstance(g,dict) and g.get("success") else ""
+    return "" if not p or p.startswith("http") else "pictures/"+re.split(r"[\\/]",p)[-1]
+SHOW=("docx","xlsx","pptx","odt","ods","odp","rtf","pdf","csv","html","htm","epub","mp4","mov","webm","mkv","mp3","wav","m4a","ogg","flac","zip")   # opened with the user's own program; nothing here can run by itself
+start_file=lambda f:os.startfile(f)
+def born(text,since,have=()):
+    """Files a command made or changed: new in the work folder and named in the answer."""
+    o=[]; have={h.split("/")[-1] for h in have}
+    for r,ds,fs in os.walk(media.W):
+        n=len(Path(r).relative_to(media.W).parts); ds[:]=[d for d in ds if n<2 and d[0] not in "._" and d not in("Attachments","node_modules")]
+        for f in fs:
+            try:
+                if len(f)>4 and f in text and f not in have and (Path(r)/f).stat().st_mtime>=since-1: o.append((Path(r)/f).relative_to(media.W).as_posix())
+            except OSError: pass
+    return o[:8]
+routes={}   # which model the next teammates get
+def step(e):
+    """One line of the log: a step of a card, of a teammate or of the lead."""
+    if e["tool"] in("tool_call","delegate_task"): return
+    if e["sid"].startswith(("pick_","chk_","run_")) or board.detail(e): return
+    m=mates.get(e["sid"]); S["last"]=time.time()
+    if m:
+        st=m["it"].setdefault("steps",[]); x=next((x for x in reversed(st) if x["id"]==e["id"] and x["tool"]==e["tool"] and x["busy"]),None)
+        if not x: x=dict(id=e["id"],tool=e["tool"],t=time.time(),busy=True); st.append(x); del st[:-40]; [y.pop("screen",None) for y in st[:-1]]
+        sc=screen(e); x.update(screen=sc,**({"shot":sc["shot"]} if sc.get("new") else {}),text=tell(e["tool"],e.get("args"),e["is"]=="did"),detail=inside(e),busy=e["is"]=="do",bad=e.get("ok") is False); edit(m["it"],**({"now":x["text"]} if x["busy"] else {}),**({"file":n} if (n:=made(e)) else {})); return
+    its=[i for i in chats.items(S["chat"]) if i["kind"]=="do" and i.get("tool")==e["tool"] and i["t"]>=S["start"] and not i.get("full")] if S["chat"] else []
+    it=next((i for i in its if i.get("call")==e["id"]),its[0] if its else None)
+    if it: edit(it,e["is"]=="did",text=tell(e["tool"],e.get("args"),e["is"]=="did" or not it.get("busy")) if not it.get("bad") else it["text"],detail=inside(e),screen=screen(e),**({"full":True} if e["is"]=="did" else {}),**({"file":n} if (n:=made(e)) else {}))
 def crew():
-    """Show teammates starting, working and handing in."""
+    """Read what the plugin wrote since the last look: steps, and teammates starting, working and handing in."""
     with L:
-        c=S["chat"]; its=CREWLOG.read_text(encoding="utf-8").splitlines() if CREWLOG.exists() else []
-        for l in its[S.get("_crew",0):]:
+        c=S["chat"]; its=[]
+        try:
+            with CREWLOG.open("rb") as f: f.seek(S.get("_crew",0)); its=f.read().splitlines(True)
+        except OSError: pass
+        for l in its:
+            if not l.endswith(b"\n"): break   # still being written
+            S["_crew"]=S.get("_crew",0)+len(l)
             try: e=json.loads(l)
-            except ValueError: break   # still being written
-            S["_crew"]=S.get("_crew",0)+1; S["last"]=time.time(); m=mates.get(e["sid"])
-            if e["is"]=="start": chats.kid(c,e["sid"]); mates[e["sid"]]=dict(it=add("mate",e["goal"][:300],save=False,n=len(mates)+1,busy=True,now=tr("n_start")),seen=None)
+            except ValueError: continue
+            if e["is"] in("do","did"): step(e); continue
+            if e["is"]=="route": routes[e["goal"]]=dict(model=e["model"] or ai.lead().split("|",1)[-1],level=e["level"],effort=e.get("effort","")); continue
+            S["last"]=time.time(); m=mates.get(e["sid"])
+            if e["is"]=="start":
+                a,goal=named(e["goal"]); chats.kid(c,e["sid"]); mates[e["sid"]]=dict(it=add("mate",goal[:300],save=False,n=len(mates)+1,busy=True,now=tr("n_start"),steps=[],**routes.pop(e["goal"],{}),**(dict(who=a["id"],name=a["name"]) if a else {})))
             elif m and e["is"]=="end" and m["it"]["busy"]: edit(m["it"],True,busy=False,bad=not e["ok"],now=tr("mate_ok") if e["ok"] else tr("mate_bad"))
             elif m and e["is"]=="stop": edit(m["it"],True,busy=False,bad=not e["ok"],now=tr("mate_ok") if e["ok"] else tr("mate_bad"),detail=clean(e["said"])[:4000])
             else: continue
             left=sum(x["it"]["busy"] for x in mates.values())
             if S["state"] in("working","ask"): state(now=tr("n_crew",left) if left else tr("n_think"))
-        for sid,m in mates.items():
-            d=chats.now(sid) if m["it"]["busy"] else None
-            if d and d!=m["seen"]: m["seen"]=d; S["last"]=time.time(); edit(m["it"],now=say(d["tool"],0,fname(d["what"]) if d["tool"] in FILES else clean(d["what"])[:90]))
+        if S["state"] not in("working","ask","stopping") and not board.busy() and S.get("_crew"):   # nobody works: nothing of it stays behind
+            try: CREWLOG.unlink(missing_ok=True); S["_crew"]=0
+            except OSError: pass
 def follow(run):
     talk=None; buf=""; tools={}
     def hush():
         nonlocal talk,buf
-        if talk: edit(talk,True,text=clean(buf).strip(),live=False)
+        if talk: edit(talk,True,text=bare(clean(buf)),live=False)
         talk=None; buf=""
     with api(f"/v1/runs/{run}/events",timeout=900) as f:
         for line in f:
@@ -82,17 +178,17 @@ def follow(run):
             with L: raw.append((S["chat"],clean(json.dumps(e,ensure_ascii=False))[:1500])); del raw[:-600]
             if k=="message.delta":
                 buf+=e.get("delta","")
-                if not buf.strip(): continue
-                if not talk: talk=add("say",buf,save=False,live=True); state(now=tr("n_say"))
-                else: edit(talk,text=clean(buf).strip())
-            elif k=="message.interim" and not e.get("already_streamed"): hush(); add("say",e.get("text",""))
+                if not bare(buf): continue
+                if not talk: talk=add("say",bare(buf),save=False,live=True); state(now=tr("n_say"))
+                else: edit(talk,text=bare(clean(buf)))
+            elif k=="message.interim" and not e.get("already_streamed"): hush(); x=bare(e.get("text")); x and add("say",x)
             elif k=="tool.started":
                 hush(); p=e.get("preview") or ""; n=fname(p) if e["tool"] in FILES else clean(p)[:90]; a,b=say(e["tool"],0,n),say(e["tool"],1,n)
-                it=add("do",a[:1].upper()+a[1:],save=False,busy=True,detail=clean(p)[:600] if e["tool"]=="terminal" else "",file=n if e["tool"] in("write_file","patch") else "")
+                it=add("do",a[:1].upper()+a[1:],save=False,busy=True,detail=clean(p)[:600] if e["tool"]=="terminal" else "",tool=e["tool"],call=e.get("tool_call_id") or "",file=n if e["tool"] in("write_file","patch") else "")
                 tools[e.get("tool_call_id")]=(it,b); state(steps=S["steps"]+1,now=a)
             elif k=="tool.completed":
                 it,b=tools.pop(e.get("tool_call_id"),(None,"")); bad=e.get("error"); pv=clean(e.get("preview"))[:600]
-                if it: edit(it,True,busy=False,bad=bool(bad),text=(tr("denied") if S.get("_no") else tr("bad")) if bad else b,detail=(it.get("detail","")+("\n\n"+tr("result")+"\n"+pv if pv else "")).strip(),file="" if bad else it.get("file",""))
+                if it: edit(it,True,busy=False,bad=bool(bad),text=(tr("denied") if S.get("_no") else tr("bad")) if bad else it["text"] if it.get("full") else b,detail=it.get("detail","") if it.get("full") else (it.get("detail","")+("\n\n"+tr("result")+"\n"+pv if pv else "")).strip(),file="" if bad else it.get("file",""))
                 S["_no"]=False; state(now=tr("n_think"))
             elif k=="approval.request":
                 hush(); cmd,why=str(e.get("command") or ""),str(e.get("description") or "").strip(); scr=cmd.startswith("computer_use:")
@@ -104,20 +200,30 @@ def follow(run):
                 S["_ask"]=(it,pid,gen); state(state="ask",ask=dict(what=it["detail"],why=it["why"],more=scr),now=tr("n_ask"))
             elif k=="approval.responded": state(state="working",ask=None,now=tr("n_go"))
             elif k in("run.completed","run.failed","run.cancelled","run.interrupted"):
-                out=(e.get("output") or "").strip(); said=buf.strip(); hush(); return finish(k[4:],out if out and out!=said and not said.endswith(out) else "",e)
+                out=bare(e.get("output")); said=bare(buf); hush(); return finish(k[4:],out if out and out!=said and not said.endswith(out) else "",e)
     finish(json.load(api(f"/v1/runs/{run}")).get("status","failed"),"",{})
 def finish(how,out,e):
     crew()
     for m in mates.values():
         if m["it"].get("busy"): edit(m["it"],True,busy=False,bad=True,now=tr("mate_bad"))
-    mates.clear()
+    k=len(mates); mates.clear()
     if out: add("say",out)
+    if S["chat"]:
+        its=[i for i in chats.items(S["chat"]) if i["t"]>=S["start"]]
+        pl=plan.get(S.get("_plan")); since=(pl["start"] or pl["t"]) if pl else S["start"]   # the last part of a plan offers the files of all its steps
+        for n in born(out+"\n".join(i["text"] for i in its if i["kind"]=="say"),since,[i["file"] for i in its if i.get("file")]): x=say("write_file",1,n); add("do",x[:1].upper()+x[1:],file=n)
     sec=int(time.time()-S["start"])
     txt={"completed":tr("e_done",sec//60,sec%60),"cancelled":tr("e_cancel")}.get(how,tr("e_fail"))
+    if how=="completed": txt+="\n"+(tr("e_team",AGENT["name"],k) if k else tr("e_solo",AGENT["name"],S["steps"]))
+    p=plan.get(S.get("_plan")) if how=="completed" else None
+    if p: txt=tr("p_last")   # it is done when the last check says so
+    p=plan.fresh(S["chat"],S["start"]) if how=="completed" else None
+    if p: txt=tr("p_ready" if p["state"]=="draft" else "p_began")
     add("end",txt,ok=how!="failed" and how!="interrupted",detail=clean(e.get("error") or "")); sid=e.get("session_id")
     try: sid=json.load(api(f"/v1/runs/{S['run']}")).get("session_id") or sid
     except Exception: pass
-    measure(S["chat"]); chats.ended(S["chat"],sid); listed(); state(state={"completed":"done","cancelled":"stopped"}.get(how,"failed"),ask=None,now=txt,run="")
+    ai.refresh(45); measure(S["chat"]); chats.ended(S["chat"],sid); listed(); state(state={"completed":"done","cancelled":"stopped"}.get(how,"failed"),ask=None,now=txt.split("\n")[0],run="")
+    if S.get("_plan"): plan.closed(S.pop("_plan"),how=="completed")
 def worker():
     while True:
         wake.wait(1); wake.clear()
@@ -126,12 +232,16 @@ def worker():
         c,job=job
         with L:
             if c not in chats.idx: continue
-            state(state="working",task=clean(job),now=tr("n_start"),steps=0,start=time.time(),last=time.time(),run="",chat=c); chats.idx[c]["t"]=time.time(); add("task",job)
-        listed(); mates.clear(); CREWLOG.unlink(missing_ok=True); S["_crew"]=0
+            show=getattr(job,"show",""); S["_plan"]=getattr(job,"plan",""); state(state="working",task=show or clean(job),now=tr("n_start"),steps=0,start=time.time(),last=time.time(),run="",chat=c); chats.idx[c]["t"]=time.time(); it=add("task",show or job,**({"files":[media.show(media.files[i]) for i in job.files if i in media.files]} if getattr(job,"files",()) else {}))
+        listed(); crew(); mates.clear()
         try:
-            run=json.load(api("/v1/runs",{"input":job,"session_id":chats.idx[c]["sids"][-1],"instructions":AGENT["instructions"]}))["run_id"]; state(run=run); follow(run)
+            if getattr(job,"files",()):
+                state(now=tr("fl_prep")); S["_prep"]=True; note=media.told(job.files,lambda:S["state"]=="stopping"); S["_prep"]=False
+                if note is None: finish("cancelled","",{}); continue
+                edit(it,True,files=[media.show(media.files[i]) for i in job.files if i in media.files]); job=str(job)+note; state(now=tr("n_start"))
+            run=json.load(api("/v1/runs",{"input":job,"session_id":chats.idx[c]["sids"][-1],"instructions":AGENT["instructions"]+today()+board.lead()+own_tell()}))["run_id"]; state(run=run); follow(run)
         except Exception as x:
-            print("task error:",clean(repr(x)),flush=True)
+            S["_prep"]=False; print("task error:",clean(repr(x)),flush=True)
             if S["run"]:
                 try: api(f"/v1/runs/{S['run']}/stop",{})
                 except Exception: pass
@@ -141,7 +251,9 @@ def tick():
     while True:
         time.sleep(1); now=view()["stuck"]
         if S["state"] in("working","ask"): measure(S["chat"])
-        if S["state"] in("working","ask","stopping"): crew()
+        try: crew()
+        except Exception as x: print("steps:",clean(repr(x)),flush=True)
+        if subs: ai.refresh()
         if now!=was: push("state",view()); was=now
 
 def restart():
@@ -149,20 +261,36 @@ def restart():
     global child
     gateway.kill(child); child=gateway.start()
     for _ in range(90):
-        if up(): return True
+        if up(): able.sync(); return True   # the first start puts the engine's own skills in place
         if child.poll() is not None: return False
         time.sleep(1)
     return False
-def try_ai(which):
-    test.update(state="run",why="",detail="")
+def try_ai(which,keep=False):
+    """Connect and send one short message. keep: only add this AI, the lead stays with its own."""
+    old=setup.load(); stay=bool(old.get("done") and old.get("provider")); S["_cfg"]=True; res=dict(state="bad",why="test_fail",detail="")
+    try: try_it(which,keep and stay,res)
+    finally:
+        try:
+            if res["why"]=="bad_key": setup.undo_key(which)   # a key that was refused is not kept
+            if stay and (keep or res["state"]!="ok"): setup.config(old["provider"],old["model"]); restart()
+        except Exception as x: print("test error:",clean(repr(x)),flush=True)
+        S["_cfg"]=False; setup.before.pop(which,None); ai.now["t"]=ai.have["t"]=0; test.update(res); threading.Thread(target=ai.warm,daemon=True).start()
+def try_it(which,keep,test):
     try:
         prov=setup.target(which); setup.config(prov,setup.load().get("model") if setup.load().get("which")==which else ""); ok=restart()
         if ok:
             ps=json.load(api("/api/model/options",timeout=90))["providers"]; ms=next((p.get("models") or [] for p in ps if p.get("slug")==prov),[]); ms=[m if isinstance(m,str) else m.get("id") for m in ms]
             if not ms: test.update(state="bad",why="bad_key",detail=""); return
-            model=next((m for w in("sonnet","terra","flash","chat") for m in ms if w in m),ms[0]); setup.config(prov,model); ok=restart()
+            model=ai.best(prov,ms)["normal"] or next((m for m in ms if not re.search(r"embed|rerank|image|video|audio|speech|tts|whisper|ocr|flux|diffusion|moderation|guard",m,re.I)),ms[0]); setup.config(prov,model); ok=restart()
         if not ok: test.update(state="bad",why="test_fail"); return
-        run=json.load(api("/v1/runs",{"input":"Reply with exactly: OK","instructions":"Reply with exactly OK. Do not use tools."}))["run_id"]; end=time.time()+120
+        if one_try(prov,model,which,keep,test)=="no_money" and prov=="openrouter":   # an account without credit can still use the free models
+            free="openrouter/free"; setup.config(prov,free)
+            if restart() and not one_try(prov,free,which,keep,test): setup.save(levels={**{k:prov+"|"+free for k in ai.KIND},**{k:v for k,v in (setup.load().get("levels") or {}).items() if not v.startswith(prov+"|")}})
+    except Exception as x: print("test error:",clean(repr(x)),flush=True); test.update(state="bad",why=setup.why(repr(x)))
+def one_try(prov,model,which,keep,test):
+    """One short message. Gives the problem, or nothing when it worked."""
+    try:
+        run=json.load(api("/v1/runs",{"provider":prov,"model":model,"input":"Reply with exactly: OK","instructions":"Reply with exactly OK. Do not use tools."}))["run_id"]; end=time.time()+120
         while time.time()<end:
             j=json.load(api(f"/v1/runs/{run}"))
             if j["status"] in("completed","failed","cancelled","interrupted"): break
@@ -170,11 +298,12 @@ def try_ai(which):
         try: api("/api/sessions/"+run,method="DELETE").read()   # the test is not a conversation
         except Exception: pass
         (chats.METER/(run+".json")).unlink(missing_ok=True); out=str(j.get("output") or ""); err=str(j.get("error") or "")
-        if j["status"]=="completed" and re.search(r"\bOK\b",out[:40]): setup.save(which=which,provider=prov,model=model); test.update(state="ok")
+        if j["status"]=="completed" and re.search(r"\bOK\b",out[:40]): keep or setup.save(which=which,provider=prov,model=model); test.update(state="ok",why="",detail=""); return ""
         else: test.update(state="bad",why=setup.why(err+" "+out) if j["status"]!="running" else "no_net",detail=clean(err or out)[:400])
     except Exception as x: print("test error:",clean(repr(x)),flush=True); test.update(state="bad",why=setup.why(repr(x)))
+    return test["why"]
 def guide(p,d):
-    if S["state"] in("working","ask","stopping"): return tr("x_busy")
+    if S["state"] in("working","ask","stopping") or board.busy(): return tr("x_busy")
     if p=="/setup/lang":
         if d.get("lang") not in setup.langs(): return tr("x_ref")
         setup.save(lang=d["lang"]); reload_words(); state(now=""); return ""
@@ -185,10 +314,12 @@ def guide(p,d):
     if p=="/setup/key":
         if d.get("which") not in setup.KEYS: return tr("x_ref")
         return "" if setup.put_key(d["which"],str(d.get("key") or "")) else tr("bad_format")
+    if p=="/setup/own":
+        i,e=setup.own(d); return tr(e) if e and e!="own_model" else dict(id=i,ask=e=="own_model")
     if p=="/setup/test":
         w=d.get("which")
         if w not in("chatgpt",*setup.KEYS): return tr("x_ref")
-        if test["state"]!="run": test.update(state="run"); threading.Thread(target=try_ai,args=(w,),daemon=True).start()
+        if test["state"]!="run": test.update(state="run",why="",detail=""); threading.Thread(target=try_ai,args=(w,d.get("keep") is True),daemon=True).start()
         return ""
     if p=="/setup/screen":
         k=setup.load()
@@ -212,6 +343,8 @@ def forget(c):
         if c not in chats.idx: return tr("x_chat")
         if S["chat"]==c and S["state"] in("working","ask","stopping"): return tr("x_chat_busy")
         waiting[:]=[w for w in waiting if w[0]!=c]
+    e=plan.forget(c)
+    if e: return e
     for sid in chats.idx[c]["sids"]:
         try: api("/api/sessions/"+sid,method="DELETE").read()
         except urllib.error.HTTPError as x:
@@ -220,14 +353,47 @@ def forget(c):
     with L:
         chats.drop(c); raw[:]=[x for x in raw if x[0]!=c]
         if S["chat"]==c: S.update(chat="",task="",state="idle",now="")
-    if S["state"] not in("working","ask","stopping"): chats.scrub()
+    if S["state"] not in("working","ask","stopping") and not board.busy(): chats.scrub()
     listed(); state(); return ""
 def act(p,d):
     if p.startswith("/setup/"): return guide(p,d)
     if not setup.load().get("done"): return tr("x_ref")
-    text=str(d.get("text") or "").strip()[:8000]
+    if p=="/guide/seen": setup.save(tour=True); return ""
+    if p=="/guide/folder":
+        W.mkdir(parents=True,exist_ok=True); os.environ.get("KIT_NO_BROWSER") or os.startfile(W); return ""
+    if p=="/guide/switch":   # Hermes reads its abilities only at start
+        i,k=d.get("id"),setup.load(); more=d.get("on") is True
+        if i=="image_gen" and more and not able.painter(): return tr("sk_paint")
+        if i=="screen":
+            if S["state"] in("working","ask","stopping") or board.busy(): return tr("x_busy")
+            return guide("/setup/screen",dict(on=d.get("on") is True))
+        if i not in(*setup.SWITCH,"image_gen"): return tr("x_ref")
+        with L:
+            if S["state"] in("working","ask","stopping") or S.get("_cfg") or board.busy(): return tr("x_busy")
+            S["_cfg"]=True
+        try:
+            if i=="image_gen": setup.save(on=["image_gen"] if more else [])
+            setup.save(off=[x for x in setup.SWITCH if (x in (k.get("off") or []) if x!=i else d.get("on") is not True)]); setup.config(k["provider"],k["model"]); reload_words(); ok=restart()
+        finally: S["_cfg"]=False
+        return "" if ok else tr("x_conn")
+    if p=="/own/act": return own.act(d) if own and hasattr(own,"act") else tr("x_ref")   # a button on one of the user's own screens
+    if p.startswith("/phone/"): return phone.act(p,d)
+    if p.startswith("/board/"): return board.act(p,d)
+    if p.startswith("/ai/"): return ai.act(p,d)
+    if p.startswith("/skill/"): return able.act(p,d)
+    if p.startswith("/plan/"): return plan.act(p,d)
+    if p=="/file/show":
+        f=(media.W/str(d.get("name") or "")).resolve()
+        if media.W not in f.parents or not f.is_file() or f.suffix.lower()[1:] not in SHOW: return tr("x_file")
+        start_file(f); return ""
+    if p=="/file/open": return media.opened(str(d.get("path") or ""))
+    if p=="/file/drop": media.drop(d.get("id")); return ""
+    if p=="/file/ears": media.get_ears(); return media.ears()
+    text=str(d.get("text") or "").strip()[:8000]; fs=[i for i in d.get("files") or [] if i in media.files][:20]
     if p=="/task":
+        if not text and fs: text=tr("fl_ask")
         if not text: return tr("x_text")
+        text=Msg(text); text.files=fs
         c=str(d.get("chat") or "")
         with L:
             if c and c not in chats.idx: return tr("x_chat")
@@ -243,23 +409,26 @@ def act(p,d):
         k=setup.load()
         if d.get("cap") not in setup.CAPS: return tr("x_ref")
         with L:
-            if S["state"] in("working","ask","stopping") or S.get("_cfg"): return tr("x_busy")
+            if S["state"] in("working","ask","stopping") or S.get("_cfg") or board.busy(): return tr("x_busy")
             S["_cfg"]=True
         try: setup.save(compact=d["cap"]); setup.config(k["provider"],k["model"]); ok=restart()
         finally: S["_cfg"]=False
         state(); return "" if ok else tr("x_conn")
     if p=="/unqueue":
         with L:
-            i=d.get("i",-1)
-            if isinstance(i,int) and 0<=i<len(waiting): waiting.pop(i)
+            i=d.get("i",-1); w=waiting.pop(i)[1] if isinstance(i,int) and 0<=i<len(waiting) else ""
+        if getattr(w,"plan",""): plan.closed(w.plan,False)
         state(); return ""
     if p=="/pause": state(paused=not S["paused"]); wake.set(); return ""
     run=S["run"]
+    if p=="/stop" and S.get("_prep"): state(state="stopping",now=tr("n_stop")); return ""
     if not run: return tr("x_idle")
     if p=="/steer":
+        if not text and fs: text=tr("fl_ask")
         if not text: return tr("x_steer")
+        if any(media.files[i]["state"]=="work" for i in fs): return tr("fl_wait")
         if d.get("chat")!=S["chat"]: return tr("x_past")
-        api(f"/v1/runs/{run}/steer",{"input":text}).read(); add("me",text); return ""
+        api(f"/v1/runs/{run}/steer",{"input":text+media.told(fs)}).read(); add("me",text,**({"files":[media.show(media.files[i]) for i in fs]} if fs else {})); return ""
     if p=="/stop": api(f"/v1/runs/{run}/stop",{}).read(); state(state="stopping",ask=None,now=tr("n_stop")); return ""
     if p=="/answer":
         it,pid,gen=S.get("_ask") or (None,None,None)
@@ -274,16 +443,71 @@ class H(BaseHTTPRequestHandler):
     protocol_version="HTTP/1.1"
     def log_message(self,*a): pass
     def out(self,c,b,t="application/json; charset=utf-8"):
-        b=b if isinstance(b,bytes) else json.dumps(b,ensure_ascii=False).encode(); self.send_response(c); self.send_header("Content-Type",t); self.send_header("Content-Length",str(len(b))); self.send_header("Cache-Control","no-store"); self.send_header("X-Content-Type-Options","nosniff"); self.end_headers(); self.wfile.write(b)
+        b=b if isinstance(b,bytes) else json.dumps(b,ensure_ascii=False).encode()
+        if self.phone and t.startswith("text/html"): b=b.replace(b"<html",b"<html data-phone",1).replace(b"<title>",b'<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Backroom"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#0a181d"><link rel="apple-touch-icon" href="/art/icon.png"><link rel="icon" href="/art/icon.png"><title>',1)
+        self.send_response(c); self.send_header("Content-Type",t); self.send_header("Content-Length",str(len(b))); self.send_header("Cache-Control","no-store"); self.send_header("X-Content-Type-Options","nosniff"); self.end_headers(); self.wfile.write(b)
+    phone=False   # phone.py makes the same desk with this on
     def ok(self): return self.headers.get("Host") in(f"127.0.0.1:{PORT}",f"localhost:{PORT}")   # keeps other websites from using this desk through the browser
+    def give(self,f):
+        """A whole file for the phone: pictures, sound, video and PDF open there, the rest is saved. A phone asks for a video in pieces."""
+        from urllib.parse import quote
+        x=f.suffix.lower()[1:]; t=dict(png="image/png",jpg="image/jpeg",jpeg="image/jpeg",webp="image/webp",gif="image/gif",mp4="video/mp4",mov="video/quicktime",webm="video/webm",mp3="audio/mpeg",m4a="audio/mp4",wav="audio/wav",pdf="application/pdf",txt="text/plain; charset=utf-8",md="text/plain; charset=utf-8",csv="text/plain; charset=utf-8").get(x); n=f.stat().st_size; a,z=0,n-1
+        m=re.fullmatch(r"bytes=(\d*)-(\d*)",self.headers.get("Range") or "")
+        if m and (m[1] or m[2]): a,z=(int(m[1]),min(int(m[2] or z),z)) if m[1] else (max(0,n-int(m[2])),z)
+        if a>z and n: self.send_response(416); self.send_header("Content-Range",f"bytes */{n}"); self.send_header("Content-Length","0"); self.end_headers(); return
+        self.send_response(206 if m else 200); self.send_header("Content-Type",t or "application/octet-stream"); self.send_header("Content-Length",str(z-a+1)); self.send_header("Accept-Ranges","bytes"); self.send_header("X-Content-Type-Options","nosniff"); self.send_header("Content-Disposition",("inline" if t else "attachment")+"; filename*=UTF-8''"+quote(f.name))
+        if m: self.send_header("Content-Range",f"bytes {a}-{z}/{n}")
+        self.end_headers()
+        try:
+            with f.open("rb") as s:
+                s.seek(a); left=z-a+1
+                while left>0 and (b:=s.read(min(left,1<<18))): self.wfile.write(b); left-=len(b)
+        except OSError: pass
     def do_GET(self):
         if not self.ok(): return self.out(403,{"error":tr("x_local")})
         p=self.path.split("?")[0]
         if p in("/","/setup"): return self.out(200,(R/("panel.html" if p=="/" and setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
+        if p=="/board": return self.out(200,(R/("board.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
+        if p=="/ai": return self.out(200,(R/("ai.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
+        if p=="/guide": return self.out(200,(R/("guide.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
+        if p=="/guide/state":
+            k=setup.load(); return self.out(200,dict(words=setup.guide(AGENT["name"]),lang=T["_code"],lost=tr("lost"),skills=tr("sk_t"),fail=tr("x_conn"),path=clean(str(W)),busy=bool(S.get("_cfg") or setup.screen["state"]=="run"),on=dict({x:x not in (k.get("off") or []) for x in setup.SWITCH},screen=bool(k.get("screen"))),new=not k.get("tour") and not os.environ.get("KIT_NO_TOUR")))
+        if p=="/skills": return self.out(200,(R/("skills.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
+        if p=="/skill/state": return self.out(200,able.view())
+        if p=="/ai/state": ai.refresh(60); return self.out(200,ai.view())
+        if p=="/board/state": return self.out(200,board.view())
+        if p=="/board/ais":
+            try: return self.out(200,ai.models("?new" in self.path))
+            except Exception: return self.out(502,{"error":tr("x_conn")})
+        if p in("/app.css","/app.js"): return self.out(200,(R/p[1:]).read_bytes(),"text/css; charset=utf-8" if p[-3:]=="css" else "text/javascript; charset=utf-8")
         if p=="/words": return self.out(200,T)
+        if p=="/phone/state": return self.out(200,phone.view())
+        if p.startswith("/art/"):
+            f=R/"art"/p[5:]
+            if not re.fullmatch(r"[a-z0-9]+\.(webp|png)",p[5:]) or not f.is_file(): return self.out(404,{"error":tr("x_file")})
+            return self.out(200,f.read_bytes(),"image/"+p.rpartition(".")[2])
+        if p=="/file/ears": return self.out(200,media.ears())
+        if p=="/own":
+            try: x=own.view() if own else []
+            except Exception: return self.out(502,{"error":tr("x_conn")})
+            return self.out(200,x)
+        if p.startswith("/own/pic/"):
+            x=own.pic(p[9:]) if own else None
+            return self.out(200,*x) if x else self.out(404,{"error":tr("x_file")})
+        if p.startswith("/own/file/"):
+            f=own.file(p[10:]) if own and hasattr(own,"file") else None
+            return self.give(f) if f else self.out(404,{"error":tr("x_file")})
+        if p.startswith("/pic/"):   # small preview of an attached file
+            f=media.PICS/p[5:]
+            if not re.fullmatch(r"f[0-9a-f]{12}\.jpg",p[5:]) or not f.is_file(): return self.out(404,{"error":tr("x_file")})
+            return self.out(200,f.read_bytes(),"image/jpeg")
+        if p.startswith("/shot/"):   # a picture of a window the AI looked at
+            f=chats.METER/"shots"/p[6:]
+            if not re.fullmatch(r"[\w-]+~\d+\.(jpg|png)",p[6:]) or not f.is_file(): return self.out(404,{"error":tr("x_file")})
+            return self.out(200,f.read_bytes(),"image/jpeg" if p.endswith("jpg") else "image/png")
         if p=="/setup/state":
             k=setup.load()
-            return self.out(200,dict(langs=setup.langs(),hint=setup.hint(),engine=bool(gateway.python()),kit={x:k.get(x) for x in("lang","which","card","name","done")},login={x:setup.login[x] for x in("state","kind","url","code")},test=test,screen=dict(setup.screen,on=bool(k.get("screen"))),keys={i:[v[0],v[3]] for i,v in setup.KEYS.items()},cards=setup.cards()))
+            return self.out(200,dict(langs=setup.langs(),hint=setup.hint(),engine=bool(gateway.python()),kit={x:k.get(x) for x in("lang","which","card","name","done")},login={x:setup.login[x] for x in("state","kind","url","code")},test=test,screen=dict(setup.screen,on=bool(k.get("screen"))),keys={i:[v[0],v[3],*setup.TIPS.get(i,("","card")),*setup.COST.get(i,("",""))] for i,v in setup.KEYS.items()},others=setup.OTHERS,cards=setup.cards()))
         if p=="/raw":
             with L: return self.out(200,"\n".join(x for _,x in raw[-300:]).encode(),"text/plain; charset=utf-8")
         if p.startswith("/summary/"):
@@ -292,19 +516,23 @@ class H(BaseHTTPRequestHandler):
             from urllib.parse import unquote
             f=(W/unquote(p[6:])).resolve()
             if W not in f.parents or not f.is_file(): return self.out(404,{"error":tr("x_file")})
+            if self.phone: return self.give(f)
+            t=dict(png="png",jpg="jpeg",jpeg="jpeg",webp="webp",gif="gif").get(f.suffix.lower()[1:])
+            if t and f.stat().st_size<60_000_000: return self.out(200,f.read_bytes(),"image/"+t)
             return self.out(200,f.read_bytes()[:2_000_000],"text/plain; charset=utf-8")
         if p!="/stream": return self.out(404,{"error":tr("x_ref")})
         q=queue.Queue(2000)
         with L:
             v=chats.view(); c=self.path.partition("?c=")[2]
             if c not in chats.idx and c!="new": c=v[0]["id"] if v else "new"
-            first=f"event: all\ndata: {json.dumps(dict(state={k:x for k,x in view().items() if k[0]!='_'},chats=v,chat='' if c=='new' else c,items=[] if c=='new' else chats.items(c)[-600:]),ensure_ascii=False)}\n\n".encode(); subs.append(q)
+            first=f"event: all\ndata: {json.dumps(dict(state={k:x for k,x in view().items() if k[0]!='_'},board=board.view(),left=ai.brief(),chats=v,chat='' if c=='new' else c,items=[] if c=='new' else chats.items(c)[-600:]),ensure_ascii=False)}\n\n".encode(); subs.append(q)
         self.send_response(200); self.send_header("Content-Type","text/event-stream; charset=utf-8"); self.send_header("Cache-Control","no-store"); self.send_header("Connection","close"); self.end_headers(); self.close_connection=True
         try:
             self.wfile.write(first); self.wfile.flush()
             while True:
                 try: m=q.get(timeout=15)
                 except queue.Empty: m=b": keep\n\n"
+                if self.phone and not self.ok(): break   # this phone was removed
                 self.wfile.write(m); self.wfile.flush()
         except OSError: pass
         finally:
@@ -313,7 +541,18 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.ok() or self.headers.get("X-Kit")!="1": return self.out(403,{"error":tr("x_local")})
         if self.path=="/quit": self.out(200,{}); threading.Thread(target=self.server.shutdown,daemon=True).start(); return
-        try: d=json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0),100_000)) or b"{}"); e=act(self.path,d)
+        if self.path.startswith("/attach?name="):   # the file itself is the body, however big
+            from urllib.parse import unquote
+            self.close_connection=True
+            try: e=media.take(unquote(self.path[13:]),int(self.headers.get("Content-Length") or 0),self.rfile.read) if setup.load().get("done") else "x_ref"
+            except Exception as x: print("attach error:",clean(repr(x)),flush=True); e="x_conn"
+            if isinstance(e,str):   # read the rest, or the browser only sees a broken line
+                self.connection.settimeout(5)
+                try:
+                    while self.rfile.read(1<<20): pass
+                except OSError: pass
+            return self.out(*((200,dict(e,error="")) if isinstance(e,dict) else (400,{"error":tr(e)})))
+        try: d=json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0),100_000)) or b"{}"); d["phone"]=self.phone; e=act(self.path,d)
         except urllib.error.HTTPError as x: e=tr("x_past") if x.code==409 else tr("x_ref")
         except Exception as x: print("action error:",clean(repr(x)),flush=True); e=tr("x_conn")
         self.out(*((200,dict(e,error="")) if isinstance(e,dict) else (400 if e else 200,{"error":e})))
@@ -328,15 +567,16 @@ def with_parent(srv,pid):
 def up():
     try: return json.load(U.urlopen(API+"/health",timeout=3))["status"]=="ok"
     except Exception: return False
+serving=False   # the page can be opened; the engine is ready a moment earlier
 def main():
-    global child
-    W.mkdir(parents=True,exist_ok=True); reload_words(); chats.load(tr("old_chat"))
+    global child,serving
+    W.mkdir(parents=True,exist_ok=True); reload_words(); chats.load(tr("old_chat")); board.load(sys.modules[__name__]); able.P=ai.P=media.P=phone.P=sys.modules[__name__]; CREWLOG.unlink(missing_ok=True)
     if setup.load().get("done") and gateway.python():
         chats.scrub(); setup.config(setup.load()["provider"],setup.load()["model"])   # settings of this kit version
         print("Starting Hermes...",flush=True)
         if not restart(): print("Hermes did not start. See",gateway.LOGS/"gateway.txt",flush=True)
-    for f in(worker,tick): threading.Thread(target=f,daemon=True).start()
-    srv=ThreadingHTTPServer(("127.0.0.1",PORT),H); url=f"http://127.0.0.1:{PORT}"; print(url,flush=True)
+    for f in(worker,tick,board.loop,ai.warm): threading.Thread(target=f,daemon=True).start()
+    srv=ThreadingHTTPServer(("127.0.0.1",PORT),H); phone.start(); serving=True; url=f"http://127.0.0.1:{PORT}"; print(url,flush=True)
     if os.environ.get("KIT_PARENT"): threading.Thread(target=with_parent,args=(srv,int(os.environ["KIT_PARENT"])),daemon=True).start()
     if "--open" in sys.argv: import webbrowser; webbrowser.open(url)
     try: srv.serve_forever()

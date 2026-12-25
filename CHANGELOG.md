@@ -1,5 +1,45 @@
 # What is new
 
+## 0.3.0 (2026-12-24)
+
+- **The back room.** The desk is now one room: the lead on the big screen, every crew member on a small one with their own character. You see the words being written, the command being run or the page being searched, as it happens.
+- Finished files are offered at the end of a job, also those made by a command. Word, Excel, PDF and video open in your own program with one click, and web addresses in an answer are links.
+- You only talk to the lead. Click a small screen to read everything that member did, what each step was asked and what came back.
+- **See it operate the computer.** When the lead uses the mouse and keyboard, the big screen shows the window it is working in, with its pointer. The pictures stay on your computer and are deleted with the chat.
+- **Drag cards.** Drop a card on a crew member to give it to them, or move it up and down to change what is done first. Buttons do the same, and you can also just ask the lead.
+- **Pictures, documents, recordings and videos.** Press the paper clip, drag files in or paste a screenshot. They are prepared on your computer, so every AI can work with them, also one that cannot see. Every crew member can open such files, too. A free listening program for speech is installed only when you ask for it.
+- **Abilities and skills.** One page with a switch for everything the crew can do. Eleven skills for office files, PDFs, posters, summaries and more are on from the start, others wait below. Add skills made by other people by searching, by a GitHub address, or from other assistants on your computer. Each one is scanned and shown before it is added.
+- **Pictures.** The crew can draw, once you switch it on, with ChatGPT, OpenAI, OpenRouter or Grok.
+- **What does it cost?** Every AI shows a rough price per job and where to sign up. An OpenRouter account without credit now uses the free models by itself. New page: [trying it for free](docs/free-ai.md).
+- **Your phone.** Press Phone, turn it on and scan the code: talk to the lead, answer questions and open files from your phone, and put it on your home screen. Off until you turn it on. Each code works once; logins, keys and settings stay on the computer; every phone can be removed. Works on your own Wi-Fi, and from elsewhere with Tailscale. The connection on your Wi-Fi is not encrypted, so use it only on a network you trust.
+- **Screens of your own.** For people who write a little Python: a file `home/own/screens.py` puts your own programs on the small screens. How: CONTRIBUTING.md.
+- **Any other AI service.** Enter the address of any service that is "OpenAI compatible", or of a model on your own computer. Common ones are filled in with one click.
+- **Help with keys.** Getting an API key is now explained step by step, with a drawing of what to press, how each company is paid, and help when it does not work.
+- Changing AIs several times in a row no longer makes you wait up to a minute.
+- **A real app window.** The desk opens in its own window, not in the browser. Closing it leaves the crew working next to the clock, and a note tells you when something is ready or needs you.
+- **A new look.** The back room at night: a wire from the lead to every teammate lights up while they work. A line at the top always says what you should do now, a new chat starts with three cards to press, and technical details stay hidden until you turn on *Show details*.
+- **Separate settings.** Language, main AI and helper are changed one by one. A new language no longer leads through the AI connection.
+- A window whose title or tabs look like passwords or keys (password, API key, .env...) is not shown to the AI. The picture is thrown away.
+- Recordings with Chinese or other letters in their name are understood, songs too, and Chinese is written the way you write it.
+- **A guide.** On the first start the lead shows you around the desk. The guide explains every part, lists what it can and cannot do, and has examples that go into the message box with one click. Looking things up online, running commands and using the mouse can be turned on and off there.
+- **Flow charts.** The lead thinks, splits a job into steps and draws them: one after the other, side by side, or both. A progress bar shows how many steps are done. Bigger plans wait for your start, and you can change a step or take it out first.
+- **Checked work.** Nothing goes on unchecked. Each member checks its own work against the goal, the app looks at the files, and an AI that did not do the work looks at the result. Poor work goes back with a reason, the second time to a stronger model. If it still fails, the lead gets a report and may try one other way or split the step, but never lower the goal. Then you decide: try again, change the goal, or accept it. At the end the lead puts everything together, and the whole is checked once more against what you asked for. A check that could not run never counts as passed.
+- **Your own charts.** Draw a flow chart yourself or change the lead's: drag steps, pull lines, hand a step to somebody, add or remove steps, also while the crew works.
+- **Task and goal.** Every step and every card says what to do and what must be true at the end. It is checked against that goal.
+- **Loops.** A review can send the work back to an earlier step, up to five rounds, until it is right.
+- **Memory.** Every crew member keeps short notes of its own from earlier jobs: how you like things, mistakes not to repeat. Read, add and remove them in the member's window.
+- **AIs and limits.** One page shows every connected AI, how much of your plan or balance is left and when it is full again, and the tokens used here. A company that does not say how much is left is marked as such.
+- **Add as many AIs as you like**, and give each crew member its own. The lists come from your accounts, so they show the models you can really use.
+- **The right model for each job.** Members on automatic get a light, a middle or a strong model, and more or less thinking time, by how hard the job is. The lead judges that. It works with every company, and the most expensive models are only used when you choose them.
+- **Thinking.** Choose it for the lead, for each member and for each difficulty. The list shows exactly the levels that model has: off, minimal, low, medium, high, xhigh, max.
+- Each step now says exactly what was done, and the lead may only report what a step really showed.
+- The installer makes its shortcuts on every Windows language. Before, "AI 伙计" failed on an English Windows.
+- **Task board.** To do, Working, Needs you, Done. Add cards yourself or let the lead add them from the chat.
+- **Your own crew.** Named members with their own specialty and, if you like, their own AI.
+- Cards without a name go to the member who fits best, with the reason on the card.
+- Cards can wait for earlier cards and use their results. Stop a card, or send it back with a note.
+- The desk no longer goes through a system proxy to talk to its own engine.
+
 ## 0.2.0 (2026-12-23)
 
 - **Teamwork.** The lead splits a job and runs up to three teammates at the same time. Each one has a card with its task, what it is doing and what it handed in.

@@ -13,7 +13,8 @@ def key():
     f=HOME/"panel-key.txt"
     if not f.exists(): HOME.mkdir(parents=True,exist_ok=True); f.write_text(secrets.token_hex(32))
     return f.read_text().strip()
-def env(): return dict(os.environ,HERMES_HOME=str(HOME),PYTHONUTF8="1",API_SERVER_ENABLED="true",API_SERVER_KEY=key(),API_SERVER_PORT=str(PORT),API_SERVER_HOST="127.0.0.1")
+def env():   # MAX_STARTS 0: this desk restarts Hermes only when the user changes something, so its brake against restart loops would just make them wait
+    return dict(os.environ,HERMES_HOME=str(HOME),PYTHONUTF8="1",API_SERVER_ENABLED="true",API_SERVER_KEY=key(),API_SERVER_PORT=str(PORT),API_SERVER_HOST="127.0.0.1",HERMES_GATEWAY_MAX_STARTS="0",KIT_FILES=str(WORK),KIT_DESK=os.environ.get("KIT_PORT","8841"))
 def hermes(*a): return [python(),"-X","utf8","-m","hermes_cli.main",*a]
 def start():
     WORK.mkdir(parents=True,exist_ok=True); LOGS.mkdir(parents=True,exist_ok=True); log=open(LOGS/"gateway.txt","a",encoding="utf-8")

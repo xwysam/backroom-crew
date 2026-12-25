@@ -1,9 +1,10 @@
+param([string]$Exe = (Join-Path $PSScriptRoot '..\dist\BackroomCrew-Setup.exe'))
 # Draw every screen of the installer window in every language into tests/out/window-<screen>.png. Nothing is installed.
 $ErrorActionPreference = 'Stop'
 $env:BC_DIR = Join-Path $env:TEMP 'crew-window-test'; $env:KIT_PORT = '8857'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $out = Join-Path $PSScriptRoot 'out'; [void](New-Item -ItemType Directory -Force $out)
-$a = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Join-Path $PSScriptRoot '..\dist\BackroomCrew-Setup.exe'))); $t = $a.GetType('App')
+$a = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($Exe)); $t = $a.GetType('App')
 $any = [Reflection.BindingFlags]'Instance,Static,NonPublic,Public'; $codes = @($t.GetField('Lang', $any).GetValue($null).Keys)
 function Get-Field($o, $n) { $t.GetField($n, $any).GetValue($o) }
 foreach ($screen in 'hello', 'install', 'run', 'bad') {

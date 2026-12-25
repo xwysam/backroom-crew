@@ -1,0 +1,195 @@
+"""Plans: the lead splits a job into steps that depend on each other. Every step is a card on the task board. No step starts before the ones it needs have passed their check (proof.py). The lead puts everything together at the end."""
+import json, re, secrets, threading, time
+import board, chats, proof
+TRIES=2; MANY=4   # how often poor work goes back by itself; plans from this size on wait for the user's go
+ON=("run","hold"); LEVELS=board.LEVELS
+LEAD=""" You are the head of the crew: you think, split the work, check it and put it together. Choose one way for every job. Do it yourself when it is small: one answer, one look-up, one short text or file. Otherwise use plan_work: steps that need each other's results come after each other, parts that are independent run side by side, and every step gets a goal, because it is checked against it and poor work is sent back and done again. When something must be improved until it is right, such as writing and reviewing, make a loop: the reviewing step names in "back_to" the earlier step that is done again when the check fails, and in "rounds" how often at most. Mix these freely in one plan and keep it as short as the job allows, 2 to 10 steps. For every step give a short title, the crew member who is good at it, everything that member must know, how demanding it is, what must come first, which files it writes, and a goal: what the result must be, in facts that can be looked up in the files or the answer. The goal of the whole job is checked at the end, so put into it everything the user asked for, in the user's own terms, and nothing the user did not ask for. Never plan a last step that only collects the results: that is your own part and the desk calls you for it. After plan_work say in one or two sentences what the plan does and end your turn. Do not do the steps yourself. When the user wants a waiting plan changed, call plan_work again with the whole new plan."""
+class Job(str):
+    """A message to the lead that comes from the desk, not from the user. show: what the conversation says instead."""
+    show=""; plan=""
+def plans(): return board.B.setdefault("plans",[])
+def get(i): return next((p for p in plans() if p["id"]==i),None)
+def cards(p): return [c for c in board.B["cards"] if c.get("plan")==p["id"]]
+def held(c): return bool(c.get("plan")) and (get(c["plan"]) or {}).get("state") not in ON
+def may(c): return not c.get("plan") or (get(c["plan"]) or {}).get("state") in ON
+def view(): return [dict(p,done=sum(c["state"]=="done" for c in cards(p)),n=len(cards(p))) for p in plans()]
+def before(c,all_):
+    """Every step that comes before this one, directly or not."""
+    seen=set(); todo=list(c["after"])
+    while todo:
+        i=todo.pop()
+        if i in seen: continue
+        seen.add(i); d=next((d for d in all_ if d["id"]==i),None); todo+=d["after"] if d else []
+    return seen
+def loop(c,all_):
+    """The steps that are done again when this one sends the work back: from the step it names to itself."""
+    up=before(c,all_); return {c["id"],c["back"]}|{d["id"] for d in all_ if d["id"] in up and c["back"] in before(d,all_)}
+def fence(cs):
+    """Nobody outside a loop may use what the loop has not finished."""
+    for k in cs:
+        if not k.get("back"): continue
+        ring=loop(k,cs)
+        for x in cs:
+            if x["id"] not in ring and x["state"]=="todo" and set(x["after"])&(ring-{k["id"]}) and x["id"] not in before(k,cs) and k["id"] not in x["after"]: x["after"].append(k["id"])
+def tidy(p):
+    """After a change by the user: only lines and loops that still make sense."""
+    cs=cards(p); ids={c["id"] for c in cs}
+    for c in cs: c["after"]=[i for i in dict.fromkeys(c["after"]) if i in ids and i!=c["id"]]
+    for c in cs:
+        if c.get("back") and (c["back"] not in before(c,cs) or not c["check"]): c["back"]=""
+def change(p_,d,p,c):
+    """The user edits the chart. Only steps that have not begun can change."""
+    P=board.P; cs=cards(p); free=lambda x:x["state"]=="todo" and not x["tries"] and x["id"] not in board.live
+    if p["state"] not in("draft","stop",*ON): return P.tr("x_p_begun")
+    if c and not free(c): return P.tr("x_p_begun")
+    def put(x,af):   # these steps come before x
+        af=[i for i in dict.fromkeys(af) if any(y["id"]==i for y in cs)]
+        if any(i==x["id"] or x["id"] in before(next(y for y in cs if y["id"]==i),cs) for i in af): return P.tr("x_p_ring")
+        x["after"]=af; return ""
+    if p_=="/plan/link":   # a line from one step to the next; on: false takes it away
+        a=next((x for x in cs if x["id"]==d.get("from")),None)
+        if not c or not a: return P.tr("x_b_gone")
+        e=put(c,[*c["after"],a["id"]] if d.get("on") is True else [i for i in c["after"] if i!=a["id"]])
+    elif p_=="/plan/put":   # after one other step
+        if not c: return P.tr("x_b_gone")
+        e=put(c,[str(d.get("after") or "")])
+    else:
+        title,task,goal=board.one(d.get("title"),90),str(d.get("task") or "").strip()[:8000],str(d.get("goal") or "").strip()[:1500]; new_=not c
+        if not title and not task: return P.tr("x_text")
+        if new_:
+            if len(cs)>=12 or len(board.B["cards"])>=board.MAX: return P.tr("x_b_full")
+            c=board.make(dict(title=title or task[:60],details=task),[],False); c["plan"]=p["id"]
+        af=d["after"] if isinstance(d.get("after"),list) else c["after"]; cs=cards(p)+([c] if new_ else []); e=put(c,[str(i) for i in af])
+        if e: return e
+        title=title or board.one(task,60); c.update(title=P.clean(title),task=task,body=title+"\n\n"+task if task else title,check=goal,who=board.find(d.get("who")),why="",level=d["level"] if d.get("level") in LEVELS else "",back=str(d.get("back") or ""),max=d["rounds"] if d.get("rounds") in(1,2,3,4,5) else TRIES)
+        if new_:
+            board.B["cards"].append(c); t=next((x for x in cs if x["id"]==d.get("before")),None)   # put in the middle of a line
+            if t and free(t) and len(c["after"])==1 and c["after"][0] in t["after"]: t["after"]=[c["id"] if i==c["after"][0] else i for i in t["after"]]
+        tidy(p)
+        if c["back"]: fence(cards(p))
+    if e: return e
+    tidy(p); board.show(); return ""
+def mine(d):
+    """A chart the user draws. It begins with one step."""
+    P=board.P; c=str(d.get("chat") or ""); title=board.one(d.get("title"),90) or board.one(d.get("task"),60)
+    if not title: return P.tr("x_text")
+    if c and c not in chats.idx: return P.tr("x_chat")
+    if any(p["chat"]==c and p["state"] in("draft","stop",*ON,"sum") for p in plans()): return P.tr("x_b_busy")
+    c=c or chats.new(P.clean(chats.title(title)))
+    with board.L: p=dict(id="p"+secrets.token_hex(5),chat=c,title=P.clean(title),goal="",state="draft",t=time.time(),start=0,end=0,own=True); plans().append(p); e=change("/plan/step",d,p,None)
+    if e: plans().remove(p); return e
+    P.listed(); return dict(chat=c)
+def new(d):
+    P=board.P; st=[x for x in d.get("steps") or [] if isinstance(x,dict)] if isinstance(d.get("steps"),list) else []; c=P.S["chat"]
+    if P.S["state"]!="working" or c not in chats.idx: return P.tr("x_ref")
+    if not 2<=len(st)<=12 or not all(str(x.get("title") or "").strip() and str(x.get("details") or "").strip() for x in st): return "A plan needs 2 to 12 steps, each with a title and details."
+    with board.L:
+        old=[p for p in plans() if p["chat"]==c]
+        if any(p["state"] in(*ON,"sum") for p in old): return "A plan of this conversation is still being worked on. Tell the user: it must be finished or stopped first."
+        if any(p["state"]=="draft" for p in old) and drop([p for p in old if p["state"]=="draft"]): return P.tr("x_del")
+        if len(board.B["cards"])+len(st)>board.MAX: return P.tr("x_b_full")
+        i="p"+secrets.token_hex(5); made=[]
+        for x in st:
+            k=board.make(x,made,True); k.update(plan=i,writes=[str(f).strip()[:200] for f in x.get("files") or [] if str(f).strip()][:10] if isinstance(x.get("files"),list) else [])
+            for m in made:   # two members must not write the same file at the same time
+                same=lambda f:re.split(r"[\\/]",f)[-1].lower()
+                if {*map(same,k["writes"])}&{*map(same,m["writes"])} and m["id"] not in before(k,made): k["after"].append(m["id"])
+            b=x.get("back_to"); r=x.get("rounds"); r=min(5,max(1,r)) if isinstance(r,int) and not isinstance(r,bool) else TRIES; k.update(back=made[b-1]["id"] if isinstance(b,int) and 0<b<=len(made) and k["check"] else "",max=r)
+            if k["back"] and k["back"] not in before(k,made): k["after"].append(k["back"])
+            made.append(k)
+        fence(made)
+        wait=len(made)>=MANY or any(k["level"]=="hard" for k in made); p=dict(id=i,chat=c,title=P.clean(board.one(d.get("title"),90)) or made[0]["title"],goal=P.clean(str(d.get("goal") or "").strip()[:3000]),state="draft" if wait else "run",t=time.time(),start=0 if wait else time.time(),end=0); plans().append(p); board.B["cards"]+=made; del plans()[:-40]; board.show()
+    return dict(plan=p["title"],steps=[k["title"] for k in made],next="The user sees the plan and has to press start. Say so." if wait else "The crew has started. The user sees it.")
+def brief(c):
+    """What a member must know about the whole plan."""
+    p=get(c.get("plan")); 
+    if not p: return f"The goal of this card, and what it is checked by: {c['check']}{proof.SELF}\n\nThe card:\n" if c.get("check") else ""
+    cs=cards(p); goal=proof.aim(c); return f"This card is one step of a plan. The whole job: {p['title']}. {p['goal']}\nAll steps: "+"; ".join(f"{n}. {x['title']}"+(" (yours)" if x is c else "") for n,x in enumerate(cs,1))+(f"\nFiles your step writes, with exactly these names: {', '.join(c['writes'])}" if c.get("writes") else "")+(f"\nHow your step is checked: {goal}{proof.SELF}" if goal and not c.get("back") else "")+"\n\nYour step:\n"
+def moved(i):
+    """A step ended: is the plan finished, or does somebody have to decide?"""
+    P=board.P
+    with board.L:
+        p=get(i)
+        if not p or p["state"] not in ON: return
+        cs=cards(p); bad=any(c["state"] in("bad","stop") for c in cs)
+        if cs and all(c["state"]=="done" for c in cs): return total(p)
+        if p["state"]!=("hold" if bad else "run"): p["state"]="hold" if bad else "run"
+        board.show()
+def total(p):
+    """Everything is done: the lead puts it together in the same conversation."""
+    P=board.P; cs=cards(p); who={a["id"]:a["name"] for a in board.crew()}
+    j=Job("This message comes from the desk, not from the user. All steps of the plan \""+p["title"]+"\" are finished. The job was: "+(p["goal"] or p["title"])+"\n\n"+"\n\n".join(f"Step {n}: {c['title']} ({who.get(c['who'],'')})\nResult: {c['result'][:2500] or '(no words)'}"+("\nFiles: "+", ".join(c["files"]) if c["files"] else "")+("\nThis step could not be checked." if c.get("checked")=="none" else "\nThe user accepted this step although the check failed: "+c["seen"] if c.get("checked")=="you" and c.get("seen") else "") for n,c in enumerate(cs,1))+"\n\nNow do your part: look at the files where it matters, see that everything fits together, correct small gaps yourself, and give the user the finished result in a few clear sentences with the names of the files. Say openly what could not be checked. Do not start a new plan and do not hand out work.")
+    j.show=P.tr("p_sumjob",p["title"]); j.plan=p["id"]; p.update(state="sum",last=False,fixed=False,why="",checked="",seen="")
+    if p["chat"] in chats.idx: send(p,j)
+    else: p.update(state="done",end=time.time())
+    board.show()
+def send(p,j): threading.Thread(target=lambda:(board.P.waiting.append((p["chat"],j)),board.P.wake.set(),board.P.state()),daemon=True).start()   # not in the caller's thread: the desk has a lock of its own
+def fresh(c,t):
+    """The plan the lead drew in this conversation since t."""
+    return next((p for p in plans() if p["chat"]==c and p["t"]>=t),None)
+def closed(i,ok):
+    """The lead's last part ended."""
+    with board.L:
+        p=get(i)
+        if not p or p["state"]!="sum": return
+        if ok: p["last"]=True; threading.Thread(target=proof.final,args=(p,),daemon=True).start()
+        else: p.update(state="unsum",last=False,why="",end=time.time())
+        board.show()
+def halt(p):
+    for c in cards(p):
+        me=board.live.get(c["id"])
+        if me and not me.get("pick"):
+            me["stop"]=True; c["now"]=board.P.tr("n_stop")
+            if me.get("run"):
+                try: board.P.api(f"/v1/runs/{me['run']}/stop",{}).read()
+                except Exception: pass
+def drop(ps):
+    for p in ps:
+        if any(c["id"] in board.live for c in cards(p)): return board.P.tr("x_b_busy")
+        e=board.remove(cards(p))
+        if e: return e
+        with board.L: p in plans() and plans().remove(p); board.show()
+    return ""
+def forget(c): return drop([p for p in plans() if p["chat"]==c])
+def load():
+    for p in plans():   # the desk was closed in between
+        if p["state"]=="sum": p.update(state="unsum",last=False,why="")
+        elif p["state"]=="run" and any(c["state"] in("bad","stop") for c in cards(p)): p["state"]="hold"
+def act(p_,d):
+    P=board.P
+    if p_=="/plan/mine": return mine(d)
+    if p_=="/plan/new": return new(d) if d.get("by")=="lead" else P.tr("x_ref")
+    with board.L:
+        c=board.card(d.get("card")) if d.get("card") else None; p=get(c.get("plan") if c else d.get("id"))
+        if not p: return P.tr("x_b_gone")
+        if p_ in("/plan/step","/plan/link","/plan/put"): e=change(p_,d,p,c); (e or moved(p["id"])); return e
+        if p_=="/plan/name":
+            t=P.clean(board.one(d.get("title"),90))
+            if not t: return P.tr("x_text")
+            p["title"]=t; board.show(); return ""
+        if p_=="/plan/go":
+            if p["state"] not in("draft","stop"): return P.tr("x_ref")
+            for x in cards(p):
+                if x["state"]=="stop": x.update(state="todo",now="",again="This card was not finished. Look at what is already there, then finish it.")
+            p.update(state="run",start=p["start"] or time.time()); board.show(); moved(p["id"]); return ""
+        if p_=="/plan/stop":
+            if p["state"] not in ON: return P.tr("x_ref")
+            p["state"]="stop"; board.show()
+        elif p_=="/plan/sum":
+            if p["state"]!="unsum": return P.tr("x_ref")
+            total(p); return ""
+        elif p_=="/plan/level":
+            if not c or c["state"]!="todo" or d.get("level") not in LEVELS: return P.tr("x_ref")
+            c["level"]=d["level"]; board.show(); return ""
+        elif p_=="/plan/cut":   # what waited for this step now waits for what this step waited for
+            if not c or c["state"]!="todo" or c["tries"] or c["id"] in board.live or p["state"] not in("draft","stop",*ON) or len(cards(p))<2: return P.tr("x_p_begun")
+            for x in cards(p):
+                if c["id"] in x["after"]: x["after"]=[i for i in x["after"] if i!=c["id"]]+[i for i in c["after"] if i not in x["after"]]
+            board.B["cards"].remove(c); tidy(p); board.show(); moved(p["id"]); return ""
+        elif p_=="/plan/accept":
+            if c or p["state"]!="unsum" or not p.get("why"): return P.tr("x_ref")   # the whole job, although the last check did not pass
+            p.update(state="done",checked="you",why="",end=time.time()); board.show(); return ""
+        elif p_!="/plan/delete": return P.tr("x_ref")
+    if p_=="/plan/stop": halt(p); return ""
+    if p["state"] in(*ON,"sum"): return P.tr("x_b_busy")
+    return drop([p])

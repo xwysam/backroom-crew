@@ -37,4 +37,10 @@ the software source code and does not grant permission to reuse Nous Research's
 registered client credentials.
 ```
 
+The app window uses Microsoft Edge WebView2 (`Microsoft.Web.WebView2`), Copyright (C) Microsoft Corporation, under a BSD-style license. Its text is installed as `app/LICENSE-WebView2.txt`.
+
+When you press Install for speech, the app downloads `whisper.cpp` and a Whisper model (Copyright (c) The ggml authors; model Copyright (c) OpenAI) and the Silero VAD model (Copyright (c) Silero Team), all under the MIT license. They are not part of the installer.
+
 Backroom Crew is an independent project. It is not made, endorsed or supported by Nous Research, OpenAI, Anthropic or any other AI provider. Their names are used only to say what the app works with.
+
+The characters in `art/` are original. They were made for this project with an AI image model.
