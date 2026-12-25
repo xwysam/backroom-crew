@@ -115,6 +115,13 @@ goal ──► plan ──► do ──► self-check ──► independent chec
 - Skills made by other people work too, in the common `SKILL.md` format of Claude Code, Codex and Hermes. Search for one, paste a GitHub address, or take over skills that other assistants already have on your computer.
 - Every skill is scanned and shown to you before it is added. One that looks dangerous is refused. A scan does not catch everything, so add only skills whose author you trust.
 
+**Bring your memory along (new)**
+- Already have habits and projects in Claude or ChatGPT? The first screen asks whether you want them here: "Bring it over" or "Don't bring it". You decide.
+- Three ways: let it find what Claude Code and Codex keep on this computer, drop in the ZIP you exported, or paste an answer from the assistant itself.
+- You see everything first and tick what comes over. One switch turns it off without losing it, and you can remove it at any time.
+
+<img src="docs/move-en.png" width="720" alt="The first screen asks whether to bring over the memory from Claude or ChatGPT, with one button for yes and one for no">
+
 **Stay under your control**
 - Commands the engine considers risky stop and wait for your yes or no. This also applies to teammates.
 - Talk to the lead while it works, change your mind, or stop the whole crew with one button.
@@ -181,7 +188,7 @@ Finished files are in `Documents\Backroom Crew`. Next time, double-click **Backr
 | | How to connect | Who charges you |
 |---|---|---|
 | ChatGPT | Sign in on OpenAI's own page | Counts toward your ChatGPT plan |
-| Claude, OpenAI API, Gemini, DeepSeek, Kimi, GLM, Qwen, Grok, OpenRouter | Paste an API key | That company, usually by use |
+| Claude, OpenAI API, Gemini, DeepSeek, Kimi, GLM, Qwen, Grok, OpenRouter, Meta Muse | Paste an API key | That company, usually by use |
 | Any other service that is "OpenAI compatible", or a model on your own computer (Ollama, LM Studio) | Enter its address and key | That service; your own model costs nothing |
 
 New to API keys? The app walks you through it step by step: which page to open, which button to press, how to pay, and what to do when it does not work.
@@ -197,6 +204,7 @@ The AI itself runs at the company you choose. Only the app, your files and your 
 - What you type, and the parts of files the helper reads, are sent to the AI company you picked. This project has no server and collects nothing.
 - Once a day the app asks GitHub for the number of the newest version. When it looks for a useful skill, a few search words go to the public places where skills are shared. Both stop when you turn off "Look by itself" under Getting better.
 - The record of your jobs and the error report stay on your computer. The record is read by the AI you connected when it looks for improvements. Deleting a chat deletes its record, too.
+- What you bring over from another assistant is copied to `%LOCALAPPDATA%\BackroomCrew\home\brought`. While the switch is on, your habits go to the AI you connected with each message, and project notes when a job needs them. Known kinds of keys and passwords are hidden, but look through the list before you bring it over.
 - Your key is stored in plain text in `%LOCALAPPDATA%\BackroomCrew\home\.env`. Anyone who can use your Windows account can read it.
 - Pictures, scans, recordings and videos are prepared on your computer. The listening program ([whisper.cpp](https://github.com/ggml-org/whisper.cpp), about 200 MB) is downloaded only when you press Install; the sound itself is never sent. The pictures and the text your AI looks at do go to its company.
 - The desk listens only on your own computer (`127.0.0.1`). Only after you turn on Phone can a phone on the same network that has scanned the code come in.
@@ -258,6 +266,7 @@ The result is `dist/BackroomCrew-Setup.exe`. To run from source, use `start.cmd`
 | `gateway.py` | Starts and stops the engine |
 | `chats.py` | Chats, summaries and usage |
 | `plan.py`, `proof.py` | Flow charts, and the checks of every step and of the whole job |
+| `move.py`, `move.html` | Brings memory over from Claude and ChatGPT |
 | `phone.py`, `qr.py`, `pair.html` | The door for your phone |
 | `board.py`, `board.html` | The task board and your crew |
 | `agents/` | What each kind of lead is told |
