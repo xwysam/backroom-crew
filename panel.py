@@ -474,7 +474,7 @@ class H(BaseHTTPRequestHandler):
         if p=="/ai": return self.out(200,(R/("ai.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
         if p=="/guide": return self.out(200,(R/("guide.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
         if p=="/guide/state":
-            k=setup.load(); return self.out(200,dict(words=setup.guide(AGENT["name"]),lang=T["_code"],lost=tr("lost"),skills=tr("sk_t"),fail=tr("x_conn"),path=clean(str(W)),busy=bool(S.get("_cfg") or setup.screen["state"]=="run"),on=dict({x:x not in (k.get("off") or []) for x in setup.SWITCH},screen=bool(k.get("screen"))),new=not k.get("tour") and not os.environ.get("KIT_NO_TOUR")))
+            k=setup.load(); return self.out(200,dict(words=setup.guide(AGENT["name"]),move=not self.phone and move.asks(),lang=T["_code"],lost=tr("lost"),skills=tr("sk_t"),fail=tr("x_conn"),path=clean(str(W)),busy=bool(S.get("_cfg") or setup.screen["state"]=="run"),on=dict({x:x not in (k.get("off") or []) for x in setup.SWITCH},screen=bool(k.get("screen"))),new=not k.get("tour") and not os.environ.get("KIT_NO_TOUR")))
         if p=="/skills": return self.out(200,(R/("skills.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
         if p=="/better": return self.out(200,(R/("better.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
         if p=="/better/state": return self.out(200,better.view())

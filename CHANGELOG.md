@@ -2,8 +2,9 @@
 
 ## Not released yet
 
-- Bring your memory over: habits, projects and chats from Claude and ChatGPT. It finds what Claude Code and Codex keep on this computer, reads an exported ZIP, or takes an answer you paste. You see everything first, choose what comes over, and can take it back.
+- Bring your memory over: habits, projects and chats from Claude and ChatGPT. It finds what Claude Code and Codex keep on this computer, reads an exported ZIP, or takes an answer you paste. You see everything first, choose what comes over, and can take it back. The first screen asks once whether you want it at all, and one switch decides whether the AI uses it.
 - Meta Muse is in the list of AIs you can connect with a key.
+- The words of the lead fit into the speech bubble at every window size.
 
 ## 0.4.0 (2026-12-24)
 

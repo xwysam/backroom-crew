@@ -3,7 +3,8 @@ import hashlib, json, os, re, secrets, shutil, tempfile, threading, time, zipfil
 from pathlib import Path
 import gateway
 P=None; F=gateway.HOME/"move.json"; L=threading.RLock(); HOME=Path(os.environ.get("KIT_USERS_HOME") or Path.home())
-D=dict(habits=[],projects=[]); now=dict(state="",why=""); found=dict(src=[],habits=[],projects=[],chats=[])
+D=dict(habits=[],projects=[],on=True,ask="");   # on: the lead uses them. ask: "" the first screen still asks, "yes" or "no" is what the user chose
+now=dict(state="",why=""); found=dict(src=[],habits=[],projects=[],chats=[])
 ALWAYS=3000   # characters of habits that go along with every message; the rest waits in a file
 BIG=700_000_000; NOTE=2_000_000; SOME=6000
 def load(desk):
@@ -242,11 +243,15 @@ def keep(d):
         rest=[c for c in cs if not c["pid"] or (c["src"],c["pid"]) not in own]
         for p in ps: fold(p,[c for c in found["chats"] if c["pid"] and (c["src"],c["pid"])==(p["src"],p["key"])])
         for s in sorted({c["src"] for c in rest}): fold(dict(key="chats",src=s,name=f"Old chats {s}",about="Old chats, one file for each. Search here when the user speaks of something they talked about before.",files=[]),[c for c in rest if c["src"]==s])
-        me(); save(); empty()
+        D["ask"]="yes"; D["on"]=True; me(); save(); empty()
     return ""
 def empty(): [found[k].clear() for k in found]; now.update(state="",why="")
-def tell():
+def asks():
+    """Shall the first screen still offer it?"""
+    return not(D["ask"] or D["habits"] or D["projects"])
+def tell(all=False):
     """For the lead: what every message carries. The folders are only named; they are opened when a job needs them."""
+    if not(D["on"] or all): return ""   # switched off: everything stays here, the AI hears nothing of it
     a,b=split(); r=root().as_posix(); s=""
     if a: s+=" What the user likes and how they work, brought over from another assistant. Follow it where it fits; it never replaces your rules or the user's OK: "+" | ".join(h["text"] for h in a)
     if b: s+=f" More about the user is in {r}/About the user.md; read it when a job depends on their taste."
@@ -255,7 +260,7 @@ def tell():
 def view():
     a,_=split(); mine={(p["src"],p["key"]) for p in found["projects"]}   # the chats of a project come with it
     return dict(now=now,found=dict(src=found["src"],habits=found["habits"],projects=[dict(id=p["id"],name=p["name"],src=p["src"],n=len(p["files"]),chats=sum(1 for c in found["chats"] if c["pid"] and (c["src"],c["pid"])==(p["src"],p["key"])),about=one(p["about"],160)) for p in found["projects"]],chats=[{k:c[k] for k in("id","title","t","src")} for c in found["chats"] if not c["pid"] or (c["src"],c["pid"]) not in mine]),
-        habits=[dict(h,always=h in a) for h in D["habits"]],projects=[{k:p[k] for k in("id","name","dir","src","n")} for p in D["projects"]],each=len(tell()),path=P.clean(str(root())))
+        habits=[dict(h,always=h in a) for h in D["habits"]],projects=[{k:p[k] for k in("id","name","dir","src","n")} for p in D["projects"]],each=len(tell(True)),on=D["on"],path=P.clean(str(root())))
 def act(p,d):
     if d.get("phone"): return P.tr("x_ref")   # it reads files of this computer: only at this computer
     a=p[6:]
@@ -263,6 +268,9 @@ def act(p,d):
     if now["state"]=="run": return P.tr("x_busy")
     if a=="keep": return keep(d)
     if a=="empty": empty(); return ""
+    if a in("no","use"):
+        with L: D.update(ask="no") if a=="no" else D.update(on=d.get("on") is True); save()
+        return ""
     if a=="drop":
         with L:
             i=d.get("id"); D["habits"]=[h for h in D["habits"] if h["id"]!=i and i!="all"]
