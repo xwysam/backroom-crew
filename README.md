@@ -12,11 +12,13 @@ A lead agent turns one sentence into a plan with measurable goals and directs a 
 
 It is autonomous orchestration you can actually see. No terminal, no scripts, no wall of logs: a live command desk shows who is working, what they are doing this second, and when a decision needs you.
 
+And it need not start as a stranger: **bring over what Claude or ChatGPT already knows about you**, and the crew works your way from the first job.
+
 **You run the shop. Your AI crew runs the back room, and holds itself to your standard.**
 
 ![The crew at work](docs/desk-en.png)
 
-## Built on six ideas
+## Built on seven ideas
 
 | | |
 |---|---|
@@ -25,6 +27,7 @@ It is autonomous orchestration you can actually see. No terminal, no scripts, no
 | **Self-correction** | Work that falls short goes back with the exact reason. If it still fails, the lead changes the approach, never the goal. |
 | **Self-improvement** | The crew studies its own track record, proposes better ways of working and searches for new skills. You approve every change. |
 | **Token efficiency** | Tools by domain, models matched to difficulty, checks without detours. Built to do more with less. |
+| **Portable memory** | Your habits, preferences and projects from Claude and ChatGPT move in with you. You choose whether, you tick what, and one switch turns it off. |
 | **Human command** | Risky commands stop for your decision. Redirect the work at any moment, or halt the whole crew with one button. |
 
 ## The quality loop
