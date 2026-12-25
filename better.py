@@ -1,8 +1,8 @@
 """Getting better: the desk keeps a short record of every finished chart, finds out what went wrong again and again, and suggests at most three improvements. Nothing changes until the user says yes, and everything can be taken back. It never changes the program itself."""
-import json, re, secrets, threading, time, urllib.request
+import json, re, secrets, threading, time, traceback, urllib.error, urllib.request
 import able, board, chats, gateway, plan, proof, setup
 VERSION="0.4.0"; REPO="xwysam/backroom-crew"; P=None; F=gateway.HOME/"better.json"; L=threading.RLock()
-D=dict(jobs=[],ideas=[],used=[],no=[],lead=[],charts=[],auto=True,looked=0,asked=0,new=""); now=dict(state="",why="")
+D=dict(jobs=[],ideas=[],used=[],no=[],lead=[],charts=[],faults=[],auto=True,looked=0,asked=0,new=""); now=dict(state="",why="")
 KINDS=("note","skill","find","chart"); WEEK=7*86400
 LOOK="""You help a small AI crew on somebody's computer to get better at the jobs it really gets. You read the record of its latest jobs: what was sent back and why, what the user asked to be changed, and what went well. Look for causes that will come back, not for one-time bad luck, and for waste: a kind of step that takes far more tokens than its result is worth, because a rule, a better cut or a skill is missing. Suggest at most three improvements, the most useful first. An empty list is a good answer and often the right one: every suggestion needs a fault that really happened, something the user had to correct, or the same waste or the same kind of job in at least two jobs. Never suggest general advice such as being careful or brief. Do not repeat what the crew already knows or what the user has refused. Do not use tools. Answer with one JSON object and nothing else:
 {"ideas":[...]}, where each idea is one of
@@ -17,6 +17,19 @@ def load(desk):
     P=desk
     try: D.update({k:v for k,v in json.loads(F.read_text(encoding="utf-8")).items() if k in D})
     except (OSError,ValueError): pass
+    threading.excepthook=lambda a:(traceback.print_exception(a.exc_type,a.exc_value,a.exc_traceback),fault("thread "+(a.thread.name if a.thread else ""),a.exc_value))
+def fault(where,x):
+    """An error of the program itself, written down for whoever repairs it. Only on this computer; the same error counts up."""
+    if isinstance(x,(urllib.error.URLError,ConnectionError,TimeoutError,SystemExit)): return   # an engine or a network that is away is not a fault of the program
+    try:
+        what=P.clean(repr(x) if isinstance(x,BaseException) else str(x))[:300]; tr=P.clean("".join(traceback.format_exception(type(x),x,x.__traceback__)[-6:]))[-1800:] if isinstance(x,BaseException) else ""
+        with L:
+            f=next((f for f in D["faults"] if f["what"]==what and f["where"]==where),None)
+            if f: f.update(n=f["n"]+1,t=time.time())
+            else: D["faults"]=(D["faults"]+[dict(where=str(where)[:120],what=what,trace=tr,n=1,t=time.time())])[-20:]
+            save()
+    except Exception: pass   # writing it down must never cause the next one
+def report(): return f"Backroom Crew {VERSION}\n\n"+"\n\n".join(f"{time.strftime('%Y-%m-%d %H:%M',time.localtime(f['t']))}, {f['n']} times, at {f['where']}\n{f['what']}\n{f['trace']}".rstrip() for f in reversed(D["faults"])) if D["faults"] else ""
 def save(): F.parent.mkdir(parents=True,exist_ok=True); t=F.with_suffix(".tmp"); t.write_text(json.dumps(D,ensure_ascii=False,indent=1),encoding="utf-8"); t.replace(F)
 def steps(p):
     """The chart without its results, to use again."""
@@ -99,7 +112,7 @@ def view():
     with L:
         show=lambda i:dict({k:v for k,v in i.items() if k!="chart"},name=who.get(i.get("who"),P.AGENT["name"]) if i["kind"]=="note" else "",label=(k.get(i["what"]) or [i["what"]])[0] if i["kind"]=="skill" else i.get("label") or i["what"])
         used=[dict(show(i),before=rate([j for j in D["jobs"] if j["t"]<i["at"]][-10:]),since=rate(a:=[j for j in D["jobs"] if j["t"]>=i["at"]]),n=len(a)) for i in reversed(D["used"])]
-        return dict(now=dict(now),auto=D["auto"],jobs=len(D["jobs"]),rate=rate(D["jobs"][-10:]),was=rate(D["jobs"][-20:-10]),each=each(D["jobs"][-10:]),each0=each(D["jobs"][-20:-10]),ideas=[show(i) for i in D["ideas"]],used=used,charts=[dict(id=c["id"],title=c["title"],n=len(c["steps"])) for c in D["charts"]],version=VERSION,new=D["new"],page=f"https://github.com/{REPO}/releases/latest")
+        return dict(now=dict(now),auto=D["auto"],jobs=len(D["jobs"]),rate=rate(D["jobs"][-10:]),was=rate(D["jobs"][-20:-10]),each=each(D["jobs"][-10:]),each0=each(D["jobs"][-20:-10]),ideas=[show(i) for i in D["ideas"]],used=used,charts=[dict(id=c["id"],title=c["title"],n=len(c["steps"])) for c in D["charts"]],faults=len(D["faults"]),report=report(),version=VERSION,new=D["new"],page=f"https://github.com/{REPO}/releases/latest")
 def keep(c): D["charts"].append(dict(c,id="r"+secrets.token_hex(4))); del D["charts"][:-30]; return D["charts"][-1]["id"]
 def again(c):
     """A kept chart in a new conversation, as a draft."""
@@ -114,6 +127,8 @@ def act(p,d):
     if p=="/better/look": return look()
     with L:
         if p=="/better/auto": D["auto"]=d.get("on") is True; save(); return ""
+        if p=="/better/fault": fault("page "+str(d.get("page") or "")[:60],str(d.get("text") or "")[:600]); return ""
+        if p=="/better/clear": D["faults"]=[]; save(); return ""
         if p=="/better/keep":
             x=plan.get(d.get("plan"))
             if not x or not plan.cards(x): return P.tr("x_b_gone")

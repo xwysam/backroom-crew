@@ -594,5 +594,10 @@
  "p_kept": "Guardado em “Cada vez melhor”",
  "be_net": "Procurando na internet: {0}",
  "be_each": "Uma etapa usa em média {0} mil tokens, antes {1} mil.",
- "be_each0": "Uma etapa usa em média {0} mil tokens."
+ "be_each0": "Uma etapa usa em média {0} mil tokens.",
+ "be_faults": "Erros do próprio programa",
+ "be_faults_s": "Ficam só neste computador e nunca são enviados sozinhos. Copie o relatório para quem conserta o programa.",
+ "be_copy": "Copiar o relatório",
+ "be_copied": "Copiado",
+ "be_clear": "Limpar"
 }

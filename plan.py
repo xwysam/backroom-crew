@@ -79,10 +79,11 @@ def mine(d):
     with board.L: p=dict(id="p"+secrets.token_hex(5),chat=c,title=P.clean(title),goal="",state="draft",t=time.time(),start=0,end=0,own=True); plans().append(p); e=change("/plan/step",d,p,None)
     if e: plans().remove(p); return e
     P.listed(); return dict(chat=c)
-def new(d):
-    P=board.P; st=[x for x in d.get("steps") or [] if isinstance(x,dict)] if isinstance(d.get("steps"),list) else []; c=P.S["chat"]
-    if P.S["state"]!="working" or c not in chats.idx: return P.tr("x_ref")
-    if not 2<=len(st)<=12 or not all(str(x.get("title") or "").strip() and str(x.get("details") or "").strip() for x in st): return "A plan needs 2 to 12 steps, each with a title and details."
+def new(d,chat="",outside=False):
+    """outside: a brain outside the desk, such as a coding assistant of the user, made the plan and reads the report. It starts at once and the lead is not asked."""
+    P=board.P; st=[x for x in d.get("steps") or [] if isinstance(x,dict)] if isinstance(d.get("steps"),list) else []; c=chat or P.S["chat"]
+    if not outside and P.S["state"]!="working" or c not in chats.idx: return P.tr("x_ref")
+    if not (1 if outside else 2)<=len(st)<=12 or not all(str(x.get("title") or "").strip() and str(x.get("details") or "").strip() for x in st): return "A plan needs 2 to 12 steps, each with a title and details."
     with board.L:
         old=[p for p in plans() if p["chat"]==c]
         if any(p["state"] in(*ON,"sum") for p in old): return "A plan of this conversation is still being worked on. Tell the user: it must be finished or stopped first."
@@ -98,8 +99,8 @@ def new(d):
             if k["back"] and k["back"] not in before(k,made): k["after"].append(k["back"])
             made.append(k)
         fence(made)
-        wait=len(made)>=MANY or any(k["level"]=="hard" for k in made); p=dict(id=i,chat=c,title=P.clean(board.one(d.get("title"),90)) or made[0]["title"],goal=P.clean(str(d.get("goal") or "").strip()[:3000]),state="draft" if wait else "run",t=time.time(),start=0 if wait else time.time(),end=0); plans().append(p); board.B["cards"]+=made; del plans()[:-40]; board.show()
-    return dict(plan=p["title"],steps=[k["title"] for k in made],next="The user sees the plan and has to press start. Say so." if wait else "The crew has started. The user sees it.")
+        wait=not outside and (len(made)>=MANY or any(k["level"]=="hard" for k in made)); p=dict(id=i,chat=c,title=P.clean(board.one(d.get("title"),90)) or made[0]["title"],goal=P.clean(str(d.get("goal") or "").strip()[:3000]),state="draft" if wait else "run",t=time.time(),start=0 if wait else time.time(),end=0,**({"outside":True} if outside else {})); plans().append(p); board.B["cards"]+=made; del plans()[:-40]; board.show()
+    return dict(id=i,plan=p["title"],steps=[k["title"] for k in made],next="The user sees the plan and has to press start. Say so." if wait else "The crew has started. The user sees it.")
 def brief(c):
     """What a member must know about the whole plan."""
     p=get(c.get("plan")); 
@@ -118,6 +119,8 @@ def moved(i):
 def total(p):
     """Everything is done: the lead puts it together in the same conversation."""
     P=board.P; cs=cards(p); who={a["id"]:a["name"] for a in board.crew()}
+    if p.get("outside") and p["chat"] in chats.idx:   # nobody has to put it together: straight to the last check
+        p.update(state="sum",last=True,fixed=True,why="",checked="",seen=""); P.add("say","\n\n".join(f"{n}. {c['title']}\n{c['result'][:1200]}" for n,c in enumerate(cs,1)),c=p["chat"]); board.show(); threading.Thread(target=proof.final,args=(p,),daemon=True).start(); return
     j=Job("This message comes from the desk, not from the user. All steps of the plan \""+p["title"]+"\" are finished. The job was: "+(p["goal"] or p["title"])+"\n\n"+"\n\n".join(f"Step {n}: {c['title']} ({who.get(c['who'],'')})\nResult: {c['result'][:2500] or '(no words)'}"+("\nFiles: "+", ".join(c["files"]) if c["files"] else "")+("\nThis step could not be checked." if c.get("checked")=="none" else "\nThe user accepted this step although the check failed: "+c["seen"] if c.get("checked")=="you" and c.get("seen") else "") for n,c in enumerate(cs,1))+"\n\nNow do your part: look at the files where it matters, see that everything fits together, correct small gaps yourself, and give the user the finished result in a few clear sentences with the names of the files. Say openly what could not be checked. Do not start a new plan and do not hand out work.")
     j.show=P.tr("p_sumjob",p["title"]); j.plan=p["id"]; p.update(state="sum",last=False,fixed=False,why="",checked="",seen="")
     if p["chat"] in chats.idx: send(p,j)

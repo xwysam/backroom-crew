@@ -594,5 +594,10 @@
  "p_kept": "Liegt jetzt unter „Immer besser“",
  "be_net": "Suche online: {0}",
  "be_each": "Ein Schritt braucht im Schnitt {0} Tausend Token, vorher {1} Tausend.",
- "be_each0": "Ein Schritt braucht im Schnitt {0} Tausend Token."
+ "be_each0": "Ein Schritt braucht im Schnitt {0} Tausend Token.",
+ "be_faults": "Fehler des Programms selbst",
+ "be_faults_s": "Bleibt nur auf diesem Computer und wird nie von selbst gesendet. Kopiere den Bericht für den, der das Programm repariert.",
+ "be_copy": "Bericht kopieren",
+ "be_copied": "Kopiert",
+ "be_clear": "Leeren"
 }

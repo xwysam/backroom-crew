@@ -594,5 +594,10 @@
  "p_kept": "Kept under Getting better",
  "be_net": "Searching online: {0}",
  "be_each": "One step takes {0},000 tokens on average, before {1},000.",
- "be_each0": "One step takes {0},000 tokens on average."
+ "be_each0": "One step takes {0},000 tokens on average.",
+ "be_faults": "Errors of the program itself",
+ "be_faults_s": "Kept only on this computer and never sent by itself. Copy the report for whoever repairs the program.",
+ "be_copy": "Copy the report",
+ "be_copied": "Copied",
+ "be_clear": "Clear"
 }

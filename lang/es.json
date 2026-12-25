@@ -594,5 +594,10 @@
  "p_kept": "Guardado en «Mejorar con el uso»",
  "be_net": "Buscando en internet: {0}",
  "be_each": "Un paso gasta de media {0} mil tokens, antes {1} mil.",
- "be_each0": "Un paso gasta de media {0} mil tokens."
+ "be_each0": "Un paso gasta de media {0} mil tokens.",
+ "be_faults": "Errores del propio programa",
+ "be_faults_s": "Se guardan solo en este ordenador y nunca se envían solos. Copia el informe para quien repare el programa.",
+ "be_copy": "Copiar el informe",
+ "be_copied": "Copiado",
+ "be_clear": "Borrar"
 }

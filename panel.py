@@ -558,7 +558,7 @@ class H(BaseHTTPRequestHandler):
             return self.out(*((200,dict(e,error="")) if isinstance(e,dict) else (400,{"error":tr(e)})))
         try: d=json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0),100_000)) or b"{}"); d["phone"]=self.phone; e=act(self.path,d)
         except urllib.error.HTTPError as x: e=tr("x_past") if x.code==409 else tr("x_ref")
-        except Exception as x: print("action error:",clean(repr(x)),flush=True); e=tr("x_conn")
+        except Exception as x: print("action error:",clean(repr(x)),flush=True); better.fault(self.path.split("?")[0],x); e=tr("x_conn")
         self.out(*((200,dict(e,error="")) if isinstance(e,dict) else (400 if e else 200,{"error":e})))
 _v=view
 def view(): return {k:v for k,v in _v().items() if k[0]!="_"}

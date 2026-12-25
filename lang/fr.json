@@ -594,5 +594,10 @@
  "p_kept": "Gardé dans « Toujours mieux »",
  "be_net": "Recherche en ligne : {0}",
  "be_each": "Une étape prend en moyenne {0} mille tokens, avant {1} mille.",
- "be_each0": "Une étape prend en moyenne {0} mille tokens."
+ "be_each0": "Une étape prend en moyenne {0} mille tokens.",
+ "be_faults": "Erreurs du programme lui-même",
+ "be_faults_s": "Gardées seulement sur cet ordinateur, jamais envoyées toutes seules. Copie le rapport pour la personne qui répare le programme.",
+ "be_copy": "Copier le rapport",
+ "be_copied": "Copié",
+ "be_clear": "Effacer"
 }

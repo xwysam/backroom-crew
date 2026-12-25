@@ -7,6 +7,7 @@
 - **Finds useful skills by itself.** When a kind of job comes back, the crew searches online for a skill that fits, runs the safety scan and shows it to you. It never installs one by itself.
 - **Keep a flow chart** and use it again with one click.
 - With many skills, the crew first sees only their names by kind, then what they are for, then the whole text of the one it needs.
+- **Errors of the program itself** are written down in one report that you can copy for whoever repairs it. It stays on your computer.
 - The desk looks once a day whether there is a new version. You can switch this off under Getting better.
 
 ## 0.3.0 (2026-12-24)
