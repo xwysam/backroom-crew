@@ -32,7 +32,7 @@ try:
     while not panel.serving and time.time()<e: time.sleep(.2)
     check("without the file the list is empty",get("own")==(200,b"[]"))
     with sync_playwright() as p:
-        b=p.chromium.launch(); g=b.new_page(viewport=dict(width=1366,height=820)); errs=[]; g.on("pageerror",lambda x:errs.append(str(x))); g.goto(U); g.wait_for_timeout(1200); crew=g.locator(".pc").count(); check("the crew is there, nothing else",crew==3)
+        b=p.chromium.launch(channel="chrome"); g=b.new_page(viewport=dict(width=1366,height=820)); errs=[]; g.on("pageerror",lambda x:errs.append(str(x))); g.goto(U); g.wait_for_timeout(1200); crew=g.locator(".pc").count(); check("the crew is there, nothing else",crew==3)
         panel.own=panel.own_(); g.goto(U); g.wait_for_timeout(1500); check("two more screens",g.locator(".pc").count()==crew+2 and "Loaf 3 of 8" in g.inner_text("#small"))
         check("the picture shows",g.evaluate("(i=>i&&i.naturalWidth>0)(document.querySelector('.v.pic img'))")); check("pictures only by name",get("own/pic/x")[0]==404 and get("own/pic/../../kit.json")[0]==404); g.screenshot(path=O/"own.png")
         g.locator(".pc",has_text="Oven").click(); g.wait_for_timeout(400); check("the cursor does not jump into a field",g.evaluate("document.activeElement.tagName")=="H2"); t=g.inner_text("#man"); check("the window tells more",all(x in t for x in("Bakes the bread","Loaf 3 <b>x</b>","golden","Turn at noon","Open the oven page"))); g.screenshot(path=O/"own-open.png")
