@@ -6,33 +6,52 @@
 
 [![Newest version](https://img.shields.io/github/v/release/xwysam/backroom-crew?label=newest%20version&color=e0a800)](https://github.com/xwysam/backroom-crew/releases/latest)
 
-### The self-evaluating, self-correcting AI workforce for your own PC. One instruction in, verified work out.
+### Say it once. An AI crew plans the work, does it, checks it and hands you the finished result.
 
-Most AI assistants answer and hope for the best. Backroom Crew plans, executes, **verifies its own work, repairs what falls short, and learns from every job it finishes**.
+An ordinary AI assistant gives you an answer. Backroom Crew gives you **a team that answers for its own quality**.
 
-A lead agent turns one sentence into a plan with measurable goals and directs a crew of specialists who work in sequence, in parallel or in review loops. They research the web, produce and edit files, run programs and, with your permission, operate the mouse and keyboard. Every step must pass independent verification before the next one begins. And an engine built for economy gives each agent only the tools its task demands, so more of your budget goes into the work itself.
+One sentence from you becomes a battle plan: who does which step, what comes first, what runs side by side, and how strong a model each step deserves. Then the crew goes to work. It researches the web, writes files, draws pictures, cuts films, runs programs and, with your permission, takes the mouse and keyboard. **Every step has to pass an independent check before the next one begins.** Work that falls short goes back with the reason, and every finished job makes the next one better.
 
-It is autonomous orchestration you can actually see. No terminal, no scripts, no wall of logs: a live command desk shows who is working, what they are doing this second, and when a decision needs you.
+And you can watch all of it. No terminal and no wall of logs: a living command desk, and a flow chart you can change at any moment.
 
-And it need not start as a stranger: **bring over what Claude or ChatGPT already knows about you**, and the crew works your way from the first job.
+**Free, open source, on your own Windows PC. You run the shop. The crew runs the back room.**
 
-**You run the shop. Your AI crew runs the back room, and holds itself to your standard.**
+![The home page: the lead, the flow chart and the crew at work](docs/desk-en.png)
 
-![The crew at work](docs/desk-en.png)
-
-## Built on seven ideas
+## What makes it different
 
 | | |
 |---|---|
-| **Orchestration** | One lead, a crew of specialists, each with its own memory and mission. The lead plans, delegates, reviews and combines. |
-| **Self-evaluation** | Every step carries its own definition of done and is held against it by the agent, by the app and by an independent AI. |
-| **Self-correction** | Work that falls short goes back with the exact reason. If it still fails, the lead changes the approach, never the goal. |
-| **Self-improvement** | The crew studies its own track record, proposes better ways of working and searches for new skills. You approve every change. |
-| **Token efficiency** | Tools by domain, models matched to difficulty, checks without detours. Built to do more with less. |
-| **Portable memory** | Your habits, preferences and projects from Claude and ChatGPT move in with you. You choose whether, you tick what, and one switch turns it off. |
-| **Human command** | Risky commands stop for your decision. Redirect the work at any moment, or halt the whole crew with one button. |
+| **A crew, not a chat box** | One lead plans, delegates and combines. Every member has its own specialty, memory and task. |
+| **AI that designs the workflow** | Say what you want done and it draws the whole chart, then tunes it for least usage, best result or speed. |
+| **It checks and repairs its own work** | Three layers of checks. If something fails, the approach changes, never the goal. |
+| **It gets better with use** | It learns from jobs that went well and jobs that got stuck, and proposes improvements. You approve each one. |
+| **Careful with your budget** | Light models for easy steps, strong ones where they count, tools only when needed. |
+| **It arrives with your memory** | Bring over what Claude and ChatGPT know about you, and it works your way from day one. |
+| **You stay in command** | Risky commands stop for your decision. Step in, change your mind, or halt everyone with one button. |
 
-## The quality loop
+## Flow charts: a big job on one clear page
+
+![The flow chart of a job, with three ways to improve it](docs/design-en.png)
+
+**Let the AI design it, you decide**
+- Tell the helper what you need. It draws the steps, picks the people, sets the order and what counts as done, and **waits until you press Start**.
+- Already have a chart? Choose "Let the helper improve it" and say what matters most: least usage, best result or fastest.
+
+**Or build it yourself, like building blocks**
+- Drag a member in and you have a step. Pull a line from a dot and you have an order.
+- Every step can be changed on its own: who does it, what to do, what counts as done, which model.
+- Steps can follow each other, run side by side, or send work back to an earlier step until it is right, with a limit on the rounds.
+- Keep the charts that work well and use them again.
+
+**The whole crew on one map**
+- Who works for whom, who is doing what, who hands results to whom: it is written on the lines. Click a member for its settings, or a job to see how far it is.
+
+![The whole crew and the jobs in their hands](docs/crew-en.png)
+
+*Every screenshot on this page is the real program, filled with example content.*
+
+## The quality loop: nothing goes on unchecked
 
 ```
 goal ──► plan ──► do ──► self-check ──► independent check ──► next step ──► final check ──► you
@@ -40,118 +59,83 @@ goal ──► plan ──► do ──► self-check ──► independent chec
                   └──── repair, with reason ───┘
 ```
 
-**Self-evaluation: nothing goes on unchecked**
-- Three layers for every step: the member audits its own work against the goal, the app inspects the files themselves, and an AI that did not do the work delivers the verdict.
-- When all steps are done, the whole job is measured once more against what you asked for. A check that could not run never counts as passed.
+- **Three layers.** The member audits its own work, the app inspects the files themselves, and an AI that did not do the work delivers the verdict. At the end the whole job is measured once more against what you asked for. A check that could not run never counts as passed.
+- **All faults at once.** Work that comes back carries the full list, and the same mistake is corrected everywhere, which saves rounds.
+- **Another way, never a lower goal.** At most two repairs, the second one with a stronger model if needed. After that the lead studies the failure and may choose another way, another member or smaller steps.
+- **The last word is yours.** Try again, change the goal, or accept it. No endless loops, no hidden failures.
 
-**Self-correction: it repairs its own work**
-- Poor work goes back with a precise reason, at most twice. The second time, a stronger model can take over.
-- If that is not enough, the lead studies the failure and may choose another way, another member or smaller steps. It can never lower the goal.
-- After that you decide: try again, change the goal, or accept it. No endless loops, no hidden failures.
+## Every job makes the next one better
 
-**Self-improvement: every job makes the next one better**
-- The crew keeps a record of its finished flow charts: what was right the first time, what came back and why, how many tokens a step took.
-- From that it proposes concrete improvements: a rule for a member to remember, a skill to turn on, a flow chart to keep and use again.
+- The crew keeps a record of its charts: what was right the first time, what came back and why, how many tokens a step took.
+- From that it proposes concrete improvements: a rule for a member to remember, a skill to turn on, a chart to keep.
 - For work that keeps coming back it searches online for a fitting skill, scans it and presents it to you.
-- You stay in charge: nothing changes until you press Use it, and everything can be taken back. The crew never installs a skill by itself and never rewrites its own program.
+- Nothing changes until you press Use it, and everything can be taken back. It never installs a skill by itself and never rewrites its own program.
 
 ![Getting better](docs/better-en.png)
 
 *The page with example numbers.*
 
-**Token efficiency: more work from the same budget**
-- Tools are organised in domains, such as web, commands and pictures. Each step starts with only the domains it needs and opens others on demand.
-- Easy steps go to a light model, demanding ones to a strong model that thinks longer.
-- Whoever checks a step sees the finished text files at once instead of fetching them one by one.
-- In one small two-step test job, sorting the tools by domain cut the tokens to about half. Your numbers will differ.
+## What it can do for you
 
-## What the crew can do
+| | |
+|---|---|
+| **Research** | Search the web, read, compare, collect sources, sum up |
+| **Write** | Articles, plans, notices, Word, Excel, PDF |
+| **See and hear** | Pictures, documents, recordings and videos: just drag them in |
+| **Draw** | Describe a picture and get it right in the chat |
+| **Cut films** | Pictures and clips become a video with voice, subtitles and music |
+| **Tidy up** | Create, edit, find and sort the files in your work folder |
+| **Connect** | Mail, calendars, and services such as Notion, Canva or Todoist |
+| **Keep time** | "Every morning at eight, tell me what is in my calendar" |
+| **Use your PC** | Run programs and scripts; with your yes, click and type in ordinary programs (experimental) |
 
-**A back room you can watch**
-- The lead sits at the big screen and every crew member has a small one, with a character of its own, all on one page. The words being written, the command being run and the page being searched show up as they happen.
-- Who is napping, who is typing, who has a hand up for your OK and who is done: one look tells you.
-- You only talk to the lead, who runs the crew. Click any small screen to read every step that member took, what was asked and what came back.
-
-**Multi-agent teamwork**
-- The lead splits a job into parts and runs up to three teammates side by side, each with its own memory and its own task.
-- The lead waits for everyone, checks the parts and puts the result together.
-
-**It explains itself**
-- On the first start the lead shows you around the desk, one thing at a time.
-- The guide says how everything works and what it can and cannot do. Examples go into the message box with one click, and abilities can be turned off.
-
-![The guide](docs/guide-en.png)
-
-**One head, many hands**
-- The lead does the thinking: it splits a job into steps and draws them as a flow chart, one after the other, side by side or both. Small jobs it simply does itself.
-- The chart is yours to change: drag steps, pull lines, hand them over, add your own, or draw a whole chart yourself.
-- Loops: a review can send the work back to an earlier step until it is right, with a limit on the rounds.
-- Every member has a memory of its own, made of short notes you can read, add to and delete.
-- A progress bar shows how many steps are done. At the end the lead puts all results together and answers you in the chat.
-
-![A plan as a flow chart](docs/plan-en.png)
-
-**The right AI for each job**
-- The lead judges how hard each part is. Easy ones go to a light model with little thinking, hard ones to a strong model that thinks longer. That saves your limit for the work that needs it.
-- Works with the models of every company you connect, not only one. Choose the model and the thinking time for each level yourself if you like, or give a crew member a fixed AI.
-- One page shows what is left of each plan or balance, when it is full again, and what was used here.
-
-![AIs and limits](docs/ais-en.png)
+**Say it, and the desk arranges itself**
+- "Put a clock on the right", "add a member who is good at numbers", "do the research before the writing": the lead simply does it.
+- What only you can give, such as a login or a file, is asked for before the work, one button each.
 
 **A task board that runs itself**
-- Drop a task on the board, or let the lead do it from the chat. Named crew members pick up the cards and work through them.
-- Build your own crew: give each member a name, a specialty and, if you like, its own AI.
-- No name on a card? The best fit is chosen from what each member is good at, and the card says why.
-- Drag a card onto a crew member to hand it over, or up and down to change what comes first, at any time while it waits.
+- Drop a task on the board. Members pick up what fits them and work through it. Drag a card to change who does it or what comes first.
 - Chain cards, so the next one starts with the result of the one before. Send a card back with a note when you want it different.
 
 ![The task board](docs/board-en.png)
 
-**Get things done on your computer**
-- **Web:** search, read pages, collect sources.
-- **Files:** create, edit, find and tidy files in the work folder.
-- **Pictures, documents, recordings and videos:** press the paper clip, drag a file in or paste a screenshot. This works with every AI you connect, because the files are prepared on your PC first: an AI that can see gets the picture, any other gets the words on it, or help from another AI you connected. A video becomes still pictures plus what is said.
-- **Make pictures:** describe one and get it in the chat and in your work folder. Works with ChatGPT, OpenAI, OpenRouter and Grok. Off until you switch it on, because every picture uses up your plan or credit.
-- **Commands:** run programs and scripts on Windows.
-- **Mouse and keyboard (experimental):** look at your windows, click and type in ordinary programs. You watch the window it works in and its pointer on the big screen. Off until you switch it on, and it asks first.
+**The right AI for each step**
+- The lead judges how hard each part is: easy ones go to a light model with little thinking, hard ones to a strong model that thinks longer. You can set the model for each level yourself.
+- One page shows what is left of each plan or balance, when it is full again, and what was used here.
+- In one small two-step test job, sorting the tools by domain cut the tokens to about half. Your numbers will differ.
 
-**Just say it (new)**
-- The lead knows the whole desk and arranges it for you: "put a clock on the right", "add a member who is good at numbers", "every morning at eight, tell me what is in my calendar".
-- What only you can give, such as a login or a file, is asked for before the work, one button each.
-
-**Your mail, calendar and services (new)**
-- Connect mail with an app password, calendars, and services such as Notion, Canva or Todoist through their own login pages. If a job needs something else, the lead looks for a connection by itself, first in a checked list, then in the public directory.
-- Reading goes by itself. Sending a mail or changing something always asks you.
-
-**Films from your pictures and clips (new)**
-- Camera moves, a voice, subtitles and music, made on your computer for free. Shots that really move are made by a company, only after you have seen the price and said yes.
-- Posts are prepared so that you only copy and save. Posting in your own browser is possible, but off: websites may not allow it and can limit your account.
-
-**Pick your own skills**
-- A skill is a set of instructions for one kind of work, such as Word and Excel files, PDFs or posters. Switch on what you need; the crew picks the right one for each job.
-- Skills made by other people work too, in the common `SKILL.md` format of Claude Code, Codex and Hermes. Search for one, paste a GitHub address, or take over skills that other assistants already have on your computer.
-- Every skill is scanned and shown to you before it is added. One that looks dangerous is refused. A scan does not catch everything, so add only skills whose author you trust.
+![AIs and limits](docs/ais-en.png)
 
 **Bring your memory along**
-- Already have habits and projects in Claude or ChatGPT? The first screen asks whether you want them here: "Bring it over" or "Don't bring it". You decide.
-- Three ways: let it find what Claude Code and Codex keep on this computer, drop in the ZIP you exported, or paste an answer from the assistant itself.
-- You see everything first and tick what comes over. One switch turns it off without losing it, and you can remove it at any time.
+- The first screen asks whether you want your habits and projects from Claude or ChatGPT here.
+- Let it find what Claude Code and Codex keep on this computer, drop in the ZIP you exported, or paste an answer from the assistant itself.
+- You see everything first and tick what comes over. One switch turns it off, and you can remove it at any time.
 
 <img src="docs/move-en.png" width="720" alt="The first screen asks whether to bring over the memory from Claude or ChatGPT, with one button for yes and one for no">
 
-**Stay under your control**
-- Commands the engine considers risky stop and wait for your yes or no. This also applies to teammates.
-- Talk to the lead while it works, change your mind, or stop the whole crew with one button.
-- See how many tokens each chat has used, teammates included.
-- Long chats are summarised automatically, and you can read the summary.
-
-**On your phone, too**
-- Press Phone on the computer, turn it on and scan the code once. After that, the icon on your home screen is enough to give tasks, say yes or no and open files.
+**Command it from your phone**
+- Turn on Phone on the computer and scan the code once. After that, the icon on your home screen is enough to give tasks, say yes or no and open files.
 - Off until you turn it on. Logins, keys and settings can only be changed on the computer, and every phone can be removed.
 - The phone must be on the same Wi-Fi; from elsewhere you need Tailscale. The connection on your Wi-Fi is not encrypted, so use it only on a network you trust.
 
-**Speak your language**
-- English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português. The app starts in the language of your computer. Apart from English and Chinese, the texts have not been checked by native speakers yet; corrections are welcome in `lang/`.
+<details>
+<summary><b>More detail: files, pictures, films, mouse and keyboard, skills, mail, posting</b></summary>
+
+- **Pictures, documents, recordings and videos:** press the paper clip, drag a file in or paste a screenshot. Files are prepared on your PC first, so this works with every AI you connect: one that can see gets the picture, any other gets the words on it, or help from another AI you connected.
+- **Making pictures:** works with ChatGPT, OpenAI, OpenRouter and Grok. Off until you switch it on, because every picture uses up your plan or credit.
+- **Films:** camera moves, a voice, subtitles and music are made on your computer for free. Shots that really move are made by a company, only after you have seen the price and said yes.
+- **Mouse and keyboard (experimental):** off until you switch it on. It asks first, and again before it pays, sends or deletes. Windows whose title or tabs look like passwords or keys are not sent to the AI.
+- **Skills:** instructions for one kind of work, such as Word and Excel files, PDFs or posters, in the common `SKILL.md` format of Claude Code, Codex and Hermes. Search for one, paste a GitHub address, or use those already on your computer. Every skill is scanned first, and one that looks dangerous is refused. A scan does not catch everything, so add only skills whose author you trust.
+- **Mail, calendar and services:** mail connects with an app password, services through their own login pages. Reading goes by itself. Sending a mail or changing something always asks you.
+- **Posting:** words and pictures are prepared so that you only copy and save. Posting in your own browser is possible, but off: websites may not allow it and can limit your account.
+- **Chats:** see how many tokens each chat has used, teammates included. Long chats are summarised automatically, and you can read the summary.
+- **Nine languages:** English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português. The app starts in the language of your computer. Apart from English and Chinese, the texts have not been checked by native speakers yet; corrections are welcome in `lang/`.
+
+</details>
+
+**It explains itself.** On the first start the lead shows you around the desk, and the guide says how everything works and what it cannot do.
+
+![The guide](docs/guide-en.png)
 
 ## Try asking
 

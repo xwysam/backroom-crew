@@ -1,5 +1,15 @@
 # What is new
 
+## 0.6.1 (2026-12-26)
+
+- **The lead designs the flow chart.** Say what you want done and it draws the chart: who does which step, in what order, with which model. Choose what matters: least usage, the best result, or fastest. It waits until you press start.
+- **Improve a chart.** One button lets the lead rework a chart you already have.
+- **The whole crew as one chart.** See the lead, the members, their jobs and how they are connected.
+- **A calmer home page.** It shows the work that is running and what each member is doing. The chat opens when you touch the input line.
+- **Checks that cost less.** A check names all faults at once, and a correction fixes the same fault everywhere, so jobs need fewer rounds.
+- **It also learns from jobs that got stuck**, not only from finished ones. Nothing changes without your yes.
+- **Fixed:** logins of connected services are renewed early enough again; a changed step could be checked against the wrong file.
+
 ## 0.6.0 (2026-12-25)
 
 - **Update with one press.** When there is a new version, the home page says so. Press the button or tell the lead; your chats, files, accounts and settings stay. Every version is signed, a changed file is refused, and a version that does not start gives way to the one before. From 0.5.0 you install this one by hand, one last time.

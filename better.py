@@ -1,7 +1,7 @@
 """Getting better: the desk keeps a short record of every finished chart, finds out what went wrong again and again, and suggests at most three improvements. Nothing changes until the user says yes, and everything can be taken back. It never changes the program itself."""
 import json, re, secrets, threading, time, traceback, urllib.error, urllib.request
 import able, board, chats, gateway, plan, proof, setup
-VERSION="0.6.0"; UP=dict(state="",done=0,why="",version=""); REPO="xwysam/backroom-crew"; P=None; F=gateway.HOME/"better.json"; L=threading.RLock()
+VERSION="0.6.1"; UP=dict(state="",done=0,why="",version=""); REPO="xwysam/backroom-crew"; P=None; F=gateway.HOME/"better.json"; L=threading.RLock()
 D=dict(jobs=[],ideas=[],used=[],no=[],lead=[],charts=[],faults=[],auto=True,looked=0,asked=0,new=""); now=dict(state="",why="")
 KINDS=("note","skill","find","chart"); WEEK=7*86400
 LOOK="""You help a small AI crew on somebody's computer to get better at the jobs it really gets. You read the record of its latest jobs: what was sent back and why, what the user asked to be changed, and what went well. Look for causes that will come back, not for one-time bad luck, and for waste: a kind of step that takes far more tokens than its result is worth, because a rule, a better cut or a skill is missing. Suggest at most three improvements, the most useful first. An empty list is a good answer and often the right one: every suggestion needs a fault that really happened, something the user had to correct, or the same waste or the same kind of job in at least two jobs. Never suggest general advice such as being careful or brief. Do not repeat what the crew already knows or what the user has refused. Do not use tools. Answer with one JSON object and nothing else:
@@ -18,6 +18,8 @@ def load(desk):
     P=desk
     try: D.update({k:v for k,v in json.loads(F.read_text(encoding="utf-8")).items() if k in D})
     except (OSError,ValueError): pass
+    for p in plan.plans():   # stuck since before this was written down
+        if p["state"]=="hold" and any(c["state"]=="bad" for c in plan.cards(p)) and not any(j["id"]==p["id"] for j in D["jobs"]): done(p,False)
     threading.excepthook=lambda a:(traceback.print_exception(a.exc_type,a.exc_value,a.exc_traceback),fault("thread "+(a.thread.name if a.thread else ""),a.exc_value))
 def fault(where,x):
     """An error of the program itself, written down for whoever repairs it. Only on this computer; the same error counts up."""
@@ -35,15 +37,15 @@ def save(): F.parent.mkdir(parents=True,exist_ok=True); t=F.with_suffix(".tmp");
 def steps(p):
     """The chart without its results, to use again."""
     cs=[c for c in plan.cards(p) if not c.get("part")]; at={c["id"]:n for n,c in enumerate(cs)}; return [dict(title=c["title"],task=c.get("task") or c["body"],goal=c.get("check") or "",who=c["who"],level=c.get("level") or "",tools=c.get("tools"),after=[at[i] for i in c["after"] if i in at],back=at.get(c.get("back"),-1),max=c.get("max",plan.TRIES),writes=c.get("writes") or []) for c in cs]
-def done(p):
-    """A chart has ended: write down how it went. Free, only on this computer."""
+def done(p,ask=True):
+    """A chart has ended or got stuck: write down how it went. Free, only on this computer."""
     cs=plan.cards(p); who={a["id"]:a["name"] for a in board.crew()}
     with L:
-        D["jobs"]=[j for j in D["jobs"] if j["id"]!=p["id"]]+[dict(id=p["id"],chat=p["chat"],t=time.time(),title=p["title"],goal=p.get("goal","")[:400],ok=p.get("checked")=="ok" and not p.get("fixed"),n=len(cs),first=sum(not c.get("fix") and c.get("checked")=="ok" and not c.get("said") for c in cs),tokens=sum(c.get("total",0) for c in cs),most=max(((c.get("total",0),c["title"]) for c in cs),default=(0,"")),secs=int(time.time()-(p["start"] or p["t"])),last=p.get("seen","") if p.get("fixed") or p.get("checked")!="ok" else "",
+        D["jobs"]=[j for j in D["jobs"] if j["id"]!=p["id"]]+[dict(id=p["id"],chat=p["chat"],t=time.time(),title=p["title"],goal=p.get("goal","")[:400],ok=p.get("checked")=="ok" and not p.get("fixed"),n=len(cs),first=sum(not c.get("fix") and c.get("checked")=="ok" and not c.get("said") for c in cs),tokens=sum(c.get("total",0) for c in cs),most=max(((c.get("total",0),c["title"]) for c in cs),default=(0,"")),secs=int(time.time()-(p["start"] or p["t"])),last=(p.get("seen","") or next(("stuck, never finished: "+c["title"] for c in cs if c["state"]=="bad"),"")) if p.get("fixed") or p.get("checked")!="ok" else "",
             faults=[dict(who=who.get(c["who"],""),step=c["title"],level=c.get("level",""),why=[x["why"][:300] for x in (c.get("fix") or [])[-3:]],user=c.get("said",""),saved=(c.get("saved") or "").strip("·")[:200]) for c in cs if c.get("fix") or c.get("said")],steps=steps(p))]
         del D["jobs"][:-40]; save()
     new=[j for j in D["jobs"] if j["t"]>D["looked"]]; old=time.time()-D["looked"]
-    if D["auto"] and (old>86400 and any(j["faults"] or j["last"] for j in new) or old>WEEK and len(new)>2): look()
+    if ask and D["auto"] and (old>86400 and any(j["faults"] or j["last"] for j in new) or old>WEEK and len(new)>2): look()
 def forget(chat):
     """A deleted conversation leaves no record here either. What the user has taken over stays."""
     with L:

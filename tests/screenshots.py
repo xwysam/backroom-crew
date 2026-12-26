@@ -51,10 +51,17 @@ def learned(l):
         ideas=[dict(id="i1",t=0,kind="note",who=a[0]["id"],what="价格写明查到的日期" if zh else "Write the date next to every price you look up",why="两次因为价格过时被退回。" if zh else "Two steps came back because prices were out of date."),dict(id="i2",t=0,kind="find",what="x/menu-design",label="menu-design",about="Layouts and wording for menus and price boards",source="skills.sh",risk=0,why="你常做菜单和价目表，这个技能专门讲怎么排。" if zh else "You often need menus and price lists; this skill is made for them.")]); better.now.update(state="ok")
 def close(): srv.shutdown(); shutil.rmtree(T,ignore_errors=True)
 if __name__=="__main__":
+    U=f"http://127.0.0.1:{os.environ['KIT_PORT']}/"
     with sync_playwright() as p:
         b=p.chromium.launch(channel="chrome")
         for l in TEXT:
-            c=fill(l,False); g=b.new_page(viewport={"width":1200,"height":820}); g.goto(f"http://127.0.0.1:8853/?c={c}"); g.wait_for_timeout(1500); g.screenshot(path=R/"docs"/f"desk-{l}.png"); panel.S.update(state="done",ask=None); flow(l,c); g.goto(f"http://127.0.0.1:8853/#{c}"); g.reload(); g.wait_for_timeout(1500); g.screenshot(path=R/"docs"/f"plan-{l}.png"); g.goto("http://127.0.0.1:8853/guide#a1"); g.wait_for_timeout(1500); g.screenshot(path=R/"docs"/f"guide-{l}.png"); cards(l); g.goto("http://127.0.0.1:8853/board"); g.wait_for_timeout(1000); g.screenshot(path=R/"docs"/f"board-{l}.png"); g.goto("http://127.0.0.1:8853/ai"); g.wait_for_timeout(1000); g.screenshot(path=R/"docs"/f"ais-{l}.png"); g.close()
-            learned(l); g=b.new_page(viewport={"width":1200,"height":760}); g.goto("http://127.0.0.1:8853/better"); g.wait_for_timeout(1000); g.screenshot(path=R/"docs"/f"better-{l}.png"); g.close()
+            def shot(n,ms=1200): g.wait_for_timeout(ms); g.screenshot(path=R/"docs"/f"{n}-{l}.png")
+            c=fill(l,False); L=__import__("json").loads((R/"lang"/f"{l}.json").read_text(encoding="utf-8"))
+            g=b.new_page(viewport={"width":1360,"height":850}); panel.S.update(state="done",ask=None); flow(l,c); g.goto(f"{U}#{c}"); g.reload(); shot("desk",1800)
+            g.set_viewport_size({"width":1360,"height":600}); g.evaluate("fc(true,false,false,'all')"); shot("crew",1500); g.set_viewport_size({"width":1360,"height":850})
+            flow(l,c,"draft"); g.goto(U+"guide"); g.goto(f"{U}#{c}"); g.wait_for_timeout(1500); g.evaluate("fc(true)"); g.wait_for_timeout(1500)
+            g.get_by_role("button",name=L["g_best"],exact=True).first.click(); shot("design",500); g.close()
+            g=b.new_page(viewport={"width":1200,"height":820}); g.goto(U+"guide#a1"); shot("guide",1500); cards(l); g.goto(U+"board"); shot("board"); g.goto(U+"ai"); shot("ais"); g.close()
+            learned(l); g=b.new_page(viewport={"width":1200,"height":760}); g.goto(U+"better"); shot("better"); g.close()
         b.close()
     close()

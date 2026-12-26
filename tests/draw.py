@@ -57,7 +57,7 @@ try:
         def step(title,goal="",who="",**k):
             g.locator("#man input").first.fill(title); a=g.locator("#man textarea"); a.nth(0).fill("Task of "+title); a.nth(1).fill(goal)
             if who: g.evaluate("n=>{const w=document.querySelector('#man select');w.value=[...w.options].find(o=>o.text.startsWith(n)).value}",who)
-        g.set_viewport_size({"width":690,"height":900}); g.goto(U); g.wait_for_timeout(900); g.click("#draw"); g.set_viewport_size({"width":1500,"height":900}); step("Alpha","There is a number","Researcher"); g.screenshot(path=O/"draw-form.png"); g.locator("#man .go").click()
+        g.set_viewport_size({"width":690,"height":900}); g.goto(U); g.wait_for_timeout(900); g.click("#draw"); g.locator("#fc .main").click(); g.wait_for_timeout(200); g.set_viewport_size({"width":1500,"height":900}); step("Alpha","There is a number","Researcher"); g.screenshot(path=O/"draw-form.png"); g.locator("#man .go").click()
         check("the user can draw a chart without the lead",ready(lambda:PL()["state"]=="draft" and nd("Alpha").count()==1)); check("a step has a task and a goal",C("Alpha")["task"]=="Task of Alpha" and C("Alpha")["check"]=="There is a number" and C("Alpha")["who"]==W("Researcher"))
         add=g.locator("#plan button",has_text="Add a step")
         for n in("Beta","Gamma","Delta"): add.click(); step(n,"It is finished","Writer"); g.locator("#man .go").click(); ready(lambda:nd(n).count()==1); g.wait_for_timeout(250)
