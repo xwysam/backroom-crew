@@ -2,7 +2,7 @@
 import json, os, queue, re, sys, threading, time, urllib.error, urllib.request as U
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import able, ai, better, board, chats, gateway, media, move, phone, plan, post, drive, proof, setup, widget, hands, need, times, ring, mind, links, film, update
+import able, ai, better, board, chats, gateway, media, move, phone, plan, post, drive, proof, setup, widget, hands, need, times, ring, mind, links, film, update, vault
 U.install_opener(U.build_opener(U.ProxyHandler({})))   # the desk only talks to this computer; a VPN or proxy must not get in between
 R=Path(__file__).resolve().parent; W=gateway.WORK; PORT=int(os.environ.get("KIT_PORT","8841")); API=f"http://127.0.0.1:{gateway.PORT}"
 STUCK=int(os.environ.get("KIT_STUCK","180")); AGENT={}; T={}; child=None; mates={}; test=dict(state="",why="",detail="")
@@ -527,7 +527,7 @@ class H(BaseHTTPRequestHandler):
             if isinstance(x,Path): return self.give(x,"save=1" in self.path)
             return self.out(x[0],x[1],*x[2:3] if x[2] else ()) if x else self.out(404,{"error":tr("x_file")})
         if p=="/skill/state": return self.out(200,able.view())
-        if p=="/ai/state": ai.refresh(60); return self.out(200,ai.view())
+        if p=="/ai/state": ai.refresh(60); return self.out(200,ai.small() if self.phone else ai.view())
         if p=="/board/state": return self.out(200,board.view())
         if p=="/board/ais":
             try: return self.out(200,ai.models("?new" in self.path))
@@ -650,7 +650,7 @@ def up():
 serving=False   # the page can be opened; the engine is ready a moment earlier
 def main():
     global child,serving
-    W.mkdir(parents=True,exist_ok=True); reload_words(); chats.load(tr("old_chat")); board.load(sys.modules[__name__]); better.load(sys.modules[__name__]); move.load(sys.modules[__name__]); own_start(); post.load(sys.modules[__name__]); drive.load(sys.modules[__name__]); widget.load(sys.modules[__name__]); hands.load(sys.modules[__name__]); need.load(sys.modules[__name__]); ring.load(sys.modules[__name__]); mind.load(sys.modules[__name__]); links.load(sys.modules[__name__]); film.P=sys.modules[__name__]; update.load(sys.modules[__name__]); times.load(sys.modules[__name__]); able.P=ai.P=media.P=phone.P=sys.modules[__name__]; CREWLOG.unlink(missing_ok=True)
+    W.mkdir(parents=True,exist_ok=True); able.ours(); vault.load(sys.modules[__name__]); reload_words(); chats.load(tr("old_chat")); board.load(sys.modules[__name__]); better.load(sys.modules[__name__]); move.load(sys.modules[__name__]); own_start(); post.load(sys.modules[__name__]); drive.load(sys.modules[__name__]); widget.load(sys.modules[__name__]); hands.load(sys.modules[__name__]); need.load(sys.modules[__name__]); ring.load(sys.modules[__name__]); mind.load(sys.modules[__name__]); links.load(sys.modules[__name__]); film.P=sys.modules[__name__]; update.load(sys.modules[__name__]); times.load(sys.modules[__name__]); able.P=ai.P=media.P=phone.P=sys.modules[__name__]; CREWLOG.unlink(missing_ok=True)
     if setup.load().get("done") and gateway.python():
         chats.scrub(); setup.config(setup.load()["provider"],setup.load()["model"])   # settings of this kit version
         print("Starting Hermes...",flush=True)

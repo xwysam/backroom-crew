@@ -30,6 +30,16 @@ And you can watch all of it. No terminal and no wall of logs: a living command d
 | **It arrives with your memory** | Bring over what Claude and ChatGPT know about you, and it works your way from day one. |
 | **You stay in command** | Risky commands stop for your decision. Step in, change your mind, or halt everyone with one button. |
 
+## Know nothing about AI? Just talk
+
+![The guide with lessons, step by step](docs/guide-en.png)
+
+- **Connect one AI**, for example with your ChatGPT login or a key from Claude, DeepSeek and others. After that you only chat.
+- **"I want to make videos. Set everything up for me."** The lead asks what matters, recommends the smallest setup that does it, says what it costs, and gives you a button for each login. Then it makes a first small result to prove that it works.
+- **It knows the services**: which one is good for what, how to connect it, and today's prices, looked up before it answers. fal.ai, Comfy Cloud, Runway, Higgsfield, HeyGen and Replicate connect with their own login. For services that only give a key there is an encrypted key safe; the AI never sees the key.
+- **A film director on board.** Story, shot list, camera, light and prompts, a cheap test before the expensive version, and a check of every shot.
+- **Before anything costs money, you see what for and how much.**
+
 ## Flow charts: a big job on one clear page
 
 ![The flow chart of a job, with three ways to improve it](docs/design-en.png)
@@ -85,7 +95,7 @@ goal ──► plan ──► do ──► self-check ──► independent chec
 | **Draw** | Describe a picture and get it right in the chat |
 | **Cut films** | Pictures and clips become a video with voice, subtitles and music |
 | **Tidy up** | Create, edit, find and sort the files in your work folder |
-| **Connect** | Mail, calendars, and services such as Notion, Canva or Todoist |
+| **Connect** | Mail, calendars, Notion, Canva, Todoist, and AI services such as fal.ai, Comfy Cloud, Runway or HeyGen |
 | **Keep time** | "Every morning at eight, tell me what is in my calendar" |
 | **Use your PC** | Run programs and scripts; with your yes, click and type in ordinary programs (experimental) |
 

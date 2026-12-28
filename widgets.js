@@ -19,7 +19,7 @@ function body(w,b,live){
  else if(w.k=='ask')b.append(el('span','q',w.x));
  else if(w.k=='link')w.rows.forEach(r=>{const a=el(live?'a':'span','l',r.t);if(live){a.href=r.u;a.target='_blank';a.rel='noreferrer'}b.append(a)})}
 function draw1(w,live=!ed){const x=el('section',`w w-${w.k} c${w.c}${w.big?' big':''}`),h=el('h3');x.dataset.w=w.id;h.innerHTML=icon(w.k);h.append(el('span','',name(w)));const b=el('div','wb');body(w,b,live);x.append(h,b);
- if(live&&(w.k=='ask'||w.k=='board'||w.k=='quota')){x.classList.add('tap');x.tabIndex=0;x.setAttribute('role','button');x.onclick=()=>{if(w.k=='board')location='/board';else if(w.k=='quota'){if(!PH)location='/ai'}else{$('t').value=w.x;typed();$('t').focus();$('t').setSelectionRange(w.x.length,w.x.length)}};x.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();x.onclick()}}}
+ if(live&&(w.k=='ask'||w.k=='board'||w.k=='quota')){x.classList.add('tap');x.tabIndex=0;x.setAttribute('role','button');x.onclick=()=>{if(w.k=='board')location='/board';else if(w.k=='quota')location='/ai';else{$('t').value=w.x;typed();$('t').focus();$('t').setSelectionRange(w.x.length,w.x.length)}};x.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();x.onclick()}}}
  return x}
 
 // the places

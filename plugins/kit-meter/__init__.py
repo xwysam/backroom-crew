@@ -30,17 +30,18 @@ def before_call(session_id="", conversation_history=None, **_):
         d = _load(session_id); p = pending.pop(session_id, None)
         if any(s["id"] == key for s in d["sums"]) or (p is None and d.get("seen") == key): return
         d["seen"] = key; d["sums"].append(dict(id=key, t=time.time(), text=text, before=(p or {}).get("context") or d["context"], after=0)); _save(session_id, d)
-def spend(provider, n):   # tokens per company and day, for the page with the AIs
+def spend(provider, n, model=""):   # tokens per company, per model and day, for the page with the AIs
     f = _file("x").with_name("spent.json")
     try: d = json.loads(f.read_text(encoding="utf-8"))
     except (OSError, ValueError): d = {}
-    day = d.setdefault(time.strftime("%Y-%m-%d"), {}); p = str(provider or "?"); day[p] = day.get(p, 0) + n
+    day = d.setdefault(time.strftime("%Y-%m-%d"), {}); p = str(provider or "?")
+    for k in [p] + ([p + "|" + str(model)] if model else []): day[k] = day.get(k, 0) + n
     for k in sorted(d)[:-31]: del d[k]
     f.parent.mkdir(parents=True, exist_ok=True); t = f.with_suffix(".tmp"); t.write_text(json.dumps(d), encoding="utf-8"); t.replace(f)
-def after_call(session_id="", usage=None, provider="", **_):
+def after_call(session_id="", usage=None, provider="", model="", **_):
     if not session_id or not isinstance(usage, dict): return
     with L:
-        try: spend(provider, _n(usage, "prompt_tokens", "input_tokens") + _n(usage, "output_tokens", "completion_tokens"))
+        try: spend(provider, _n(usage, "prompt_tokens", "input_tokens") + _n(usage, "output_tokens", "completion_tokens"), model)
         except Exception: pass   # a counter must never disturb the work
         d = _load(session_id); inp, out = _n(usage, "prompt_tokens", "input_tokens"), _n(usage, "output_tokens", "completion_tokens")
         if d["sums"] and not d["sums"][-1]["after"]: d["sums"][-1]["after"] = inp   # real numbers, from the calls before and after
@@ -154,7 +155,7 @@ def open_tools(args, session_id="", **_):
     k = "card" if session_id in cards else light.kind(session_id); want = (args or {}).get("domains"); ds = [d for d in ([want] if isinstance(want, str) else want or []) if d in light.MORE.get(k, ())]
     if not ds: return json.dumps(dict(error="Choose from: " + ", ".join(light.MORE.get(k, ()))))
     with L: d = _load(session_id); d["open"] = sorted({*(d.get("open") or []), *ds}); _save(session_id, d)
-    return json.dumps(dict(ready=[n for x in ds for n in light.DOMAINS[x][1]], services=[f"every tool whose name begins with mcp__{x}__" for x in ds if not light.DOMAINS[x][1]], note="You have these tools from now on, as far as the user has switched them on. Use them directly."))
+    return json.dumps(dict(ready=[n for x in ds for n in light.DOMAINS[x][1]], services=[f"every tool whose name begins with mcp__{x}__" for x in ds if not light.DOMAINS[x][1]], note="You have these tools from now on, as far as the user has switched them on. Use them directly." + (" If image_generate is not among your tools, no AI that can draw is connected: offer to connect one with need_user, kind page, page ai." if "pictures" in ds else "")))
 kids = set()
 def crew(**d):   # one line per event; the desk reads them
     f = _file("x").with_name("crew.jsonl"); f.parent.mkdir(parents=True, exist_ok=True)

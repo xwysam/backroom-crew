@@ -95,6 +95,18 @@ def spent():
     try: d=json.loads((chats.METER/"spent.json").read_text(encoding="utf-8"))
     except (OSError,ValueError): d={}
     days=[time.strftime("%Y-%m-%d",time.localtime(time.time()-86400*n)) for n in range(7)]; return lambda p:[sum(d.get(x,{}).get(p,0) for x in days[:n]) for n in(1,7)]
+def by_model(p):
+    """Tokens of the last 7 days for each model of one company: [name, today, week], the busiest first."""
+    try: d=json.loads((chats.METER/"spent.json").read_text(encoding="utf-8"))
+    except (OSError,ValueError): d={}
+    days=[time.strftime("%Y-%m-%d",time.localtime(time.time()-86400*n)) for n in range(7)]; ks={k for x in days for k in d.get(x,{}) if k.startswith(p+"|")}
+    return sorted(([k.split("|",1)[1],*(sum(d.get(x,{}).get(k,0) for x in days[:n]) for n in(1,7))] for k in ks),key=lambda r:-r[2])
+def small():
+    """The same page on a phone: only to look at. No addresses, no names of accounts, nothing that changes a login."""
+    v=view(); w=lambda x:dict({k:x[k] for k in("plan","windows","left","cur") if k in x}); o=[]
+    for a in v["ais"]:
+        x=a["left"]; o.append(dict(id=a["id"],name=a["name"],today=a["today"],week=a["week"],models=a["models"],who=a["who"],left=dict(w(x),seats=[dict(w(s),label=s.get("label","")) for s in x.get("seats") or []]) if x else None))
+    return dict(time=v["time"],busy=v["busy"],ais=o)
 def seats(): return (now["left"].get("chatgpt") or {}).get("seats") or []
 def seat(d):
     """One ChatGPT account more, less, or in front. The engine keeps the sign-ins and goes on to the next one when one is used up."""
@@ -112,7 +124,7 @@ def seat(d):
 def view():
     if setup.login.get("kind")=="seat" and setup.login["state"]=="ok": setup.login.update(state="",kind=""); refresh(0)
     k=setup.load(); s=spent(); crew=board.crew(); ids=mine(); lead=setup.card()["name"]
-    return dict(time=time.time(),busy=now["busy"],login=dict(state=setup.login["state"],url=setup.login["url"]) if setup.login.get("kind")=="seat" else None,lead=dict(name=lead,effort=k.get("lead_effort") or "",ai=f"{k.get('provider')}|{k.get('model')}"),crew=crew,levels=levels(),own=k.get("levels") or {},effort=k.get("effort") or {},effort0={n:fit(levels().get(n) or f"{k.get('provider')}|{k.get('model')}",e) or "none" for n,e in EFFORT.items()},ais=[dict(id=i,name=names()[i],prov=(p:=setup.target(i)),left=left(i),today=s(p)[0],week=s(p)[1],page=page(i),who=[lead]*(k.get("which")==i)+[a["name"] for a in crew if a["ai"].split("|")[0]==p or not a["ai"] and k.get("which")==i],key=i in setup.KEYS) for i in ids],more=[dict(id=i,name=n) for i,n in names().items() if i not in ids and not i.startswith("own_")]+[dict(id="own",name=P.tr("own_t"))])
+    return dict(time=time.time(),busy=now["busy"],login=dict(state=setup.login["state"],url=setup.login["url"]) if setup.login.get("kind")=="seat" else None,lead=dict(name=lead,effort=k.get("lead_effort") or "",ai=f"{k.get('provider')}|{k.get('model')}"),crew=crew,levels=levels(),own=k.get("levels") or {},effort=k.get("effort") or {},effort0={n:fit(levels().get(n) or f"{k.get('provider')}|{k.get('model')}",e) or "none" for n,e in EFFORT.items()},ais=[dict(id=i,name=names()[i],prov=(p:=setup.target(i)),left=left(i),today=s(p)[0],week=s(p)[1],models=by_model(p),page=page(i),who=[lead]*(k.get("which")==i)+[a["name"] for a in crew if a["ai"].split("|")[0]==p or not a["ai"] and k.get("which")==i],key=i in setup.KEYS) for i in ids],more=[dict(id=i,name=n) for i,n in names().items() if i not in ids and not i.startswith("own_")]+[dict(id="own",name=P.tr("own_t"))])
 def act(p,d):
     if p=="/ai/refresh": refresh(20); return ""
     if p=="/ai/seat": return seat(d)

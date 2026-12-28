@@ -3,9 +3,9 @@ import hashlib, hmac, json, os, re, secrets, socket, subprocess, threading, time
 from http.server import ThreadingHTTPServer
 import gateway, qr
 P=None; F=gateway.HOME/"phones.json"; PORT=int(os.environ.get("KIT_PORT","8841"))+1; LK=threading.RLock(); srv=None; code=dict(text="",till=0,tries=0); fails=[]
-# what a phone may do: talk, answer, stop, and move cards. Logins, keys, settings, abilities and other phones stay on the computer
-DO=re.compile(r"/(task|steer|stop|pause|unqueue|answer|attach\?name=.*|own/act|widget/\w+|need/(do|skip)|times/\w+|ring/\w+|own/p/[\w/-]+|chat/(rename|delete)|board/.+|plan/.+|better/.+|file/drop|ai/(lead|member)|guide/seen|post/(answer|sent|drop)|drive/hold)$")
-NO=re.compile(r"/(setup|ai|skills?|ai/state|skill/state|setup/state|phone.*|raw)$")
+# what a phone may do: talk, answer, stop, and move cards. Logins, keys, settings, abilities and other phones stay on the computer; how much the AIs have left may be looked at (ai.small)
+DO=re.compile(r"/(task|steer|stop|pause|unqueue|answer|attach\?name=.*|own/act|widget/\w+|need/(do|skip)|times/\w+|ring/\w+|own/p/[\w/-]+|chat/(rename|delete)|board/.+|plan/.+|better/.+|file/drop|ai/(lead|member|refresh)|guide/seen|post/(answer|sent|drop)|drive/hold)$")
+NO=re.compile(r"/(setup|skills?|skill/state|setup/state|phone.*|raw)$")
 def load():
     try: d=json.loads(F.read_text(encoding="utf-8")); return dict(on=d.get("on") is True,phones=[x for x in d.get("phones",[]) if isinstance(x,dict)])
     except (OSError,ValueError): return dict(on=False,phones=[])

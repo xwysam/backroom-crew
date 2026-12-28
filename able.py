@@ -4,7 +4,7 @@ from pathlib import Path
 import gateway, setup
 P=None; HUB=".hub"; USER=Path.home()
 # skills that are on from the start: useful for most people, nothing else to install or sign up for
-GOOD=("microsoft-office","pdf","claude-design","popular-web-designs","baoyu-infographic","humanizer","document-to-action-items","meeting-action-items","grounded-citations","youtube-content","maps")
+GOOD=("make-video","film-director","ai-services","set-everything-up","microsoft-office","pdf","claude-design","popular-web-designs","baoyu-infographic","humanizer","document-to-action-items","meeting-action-items","grounded-citations","youtube-content","maps")
 HIDE_=("hermes-agent","computer-use","claude-code","codex")   # about the engine itself, or in the way of what this desk does
 PAINT={"chatgpt":"openai-codex","openai":"openai","openrouter":"openrouter","grok":"xai"}   # who can make pictures: our name -> the engine's picture service
 def painter():
@@ -19,6 +19,11 @@ def field(h,k):
     return v.strip().strip("\"'")
 def read(f):
     t=f.read_text(encoding="utf-8",errors="replace")[:6000]; m=re.match(r"\ufeff?---[ \t]*\r?\n(.*?)\n---",t.replace("\r\n","\n"),re.S); h=m[1] if m else ""; return dict(name=(field(h,"name") or f.parent.name)[:64],about=field(h,"description")[:600],plat=field(h,"platforms"))
+def ours():
+    """The crew's own skills go where the engine looks for them, always in the state of this version."""
+    for f in sorted((Path(__file__).resolve().parent/"skills").glob("*/SKILL.md")):
+        t=gateway.HOME/"skills"/"crew"/f.parent.name/"SKILL.md"; b=f.read_bytes()
+        if not t.exists() or t.read_bytes()!=b: t.parent.mkdir(parents=True,exist_ok=True); t.write_bytes(b)
 def hub():
     try: return json.loads((gateway.HOME/"skills"/HUB/"lock.json").read_text(encoding="utf-8")).get("installed") or {}
     except (OSError,ValueError): return {}

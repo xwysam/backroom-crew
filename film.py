@@ -3,7 +3,7 @@ Only shots that really move cost something: they are made by a company, after th
 import base64, hashlib, io, json, os, re, shutil, threading, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import gateway, hands, media, setup
+import gateway, hands, media, setup, vault
 P=None; W=gateway.WORK; HOME=gateway.HOME/"films"; KEEP=HOME/"shots"; PAID=HOME/"paid.json"; FPS=30; L=threading.Lock(); OR=os.environ.get("KIT_OPENROUTER","https://openrouter.ai/api/v1")
 SIZE=dict(wide=(1920,1080),tall=(1080,1920),square=(1080,1080)); RATIO=dict(wide="16:9",tall="9:16",square="1:1"); MOVES=("in","left","out","right"); MOVE=(*MOVES,"up","down","still"); MAX=80; LONG=900
 FIELDS="picture clip start seconds move title text say motion sound fade".split()
@@ -21,6 +21,9 @@ def ff(*a,t=900):
     r=media.run([media.ffmpeg(),"-y","-v","error",*map(str,a)],t)
     if r.returncode: raise RuntimeError("ffmpeg: "+r.stderr.decode("utf-8","replace")[-300:])
 def file(x,kinds,what):
+    if re.match(r"https?://",str(x)):
+        try: x=vault.clip(str(x),kinds)
+        except vault.No as e: raise No(f"{what}: {e}")
     f=Path(str(x)); f=(f if f.is_absolute() else W/f).resolve(); roots=(W.resolve(),gateway.HOME.resolve())
     if not any(r in f.parents for r in roots) or not f.is_file(): raise No(f"{what}: only files in the work folder. Not there: {f.name}")
     if media.kind(f.name) not in kinds: raise No(f"{what}: {f.name} is not a "+" or ".join(kinds))
@@ -168,7 +171,7 @@ def move_all(ss,shape,d,size,tmp):
         if P.times.on(): raise No("Nothing is paid for in a planned job. Leave motion out: the pictures then move slowly by themselves, for free.")
         ws=ways(d.get("quality")); w=next((x for x in ws if x["id"]==d.get("way")),None if d.get("way") and ws else ws[0] if ws else None); other="; ".join(f"{x['id']} ({x['name']}, "+(f"US${x['usd']} a second" if x["usd"] else "free on this computer, slow")+")" for x in ws)
         if ws and not w: raise No("way: "+other)
-        if not w: raise No("Shots that really move are made by a company and cost money. For that the user needs a key from OpenRouter: ask for it with need_user, kind page, page ai. Free without a key: leave motion out, then every picture gets a slow camera move, or let the user's Gemini or Muse make the clips (open_tools web_ai) and use them as clip.")
+        if not w: raise No("Shots that really move are made by a company and cost money. For that the user needs a key from OpenRouter: ask for it with need_user, kind page, page ai. Other ways to buy moving clips, with a login instead of a key: find_service (fal.ai, Comfy Cloud, Runway, Higgsfield); put the address of each finished clip into clip. Free without a key: leave motion out, then every picture gets a slow camera move, or let the user's Gemini or Muse make the clips (open_tools web_ai) and use them as clip.")
         secs=lambda s:min((x for x in w["secs"] if x>=s["_want"]-.4),default=max(w["secs"])); wait=[x for x in todo if (paid.get(x[1]["_id"]) or {}).get("job")]; pay=[x for x in todo if x not in wait]; usd=sum(w["usd"]*secs(s)+w.get("once",0) for _,s,_ in pay); total=sum(secs(s) for _,s,_ in pay)
         if pay and usd>float(d.get("most_usd") or 20): raise No(f"This would cost about US${usd:.2f}. Use fewer or shorter moving shots.")
         if pay:

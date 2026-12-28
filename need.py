@@ -1,8 +1,8 @@
 """What only the user can give: an account, a login, a yes to a download, a file, a choice. The lead says before the work what is missing; the user gets one button for each, and when the last one is settled the lead goes on by itself."""
 import json, os, re, secrets, threading, time, urllib.parse, webbrowser
-import ai, able, chats, gateway, hands, links, plan, ring, setup, widget
+import ai, able, chats, gateway, hands, links, plan, ring, setup, vault, widget
 P=None; F=gateway.HOME/"needs.json"; L=threading.RLock(); N={}   # conversation: what is still open there
-KINDS=("link","download","ability","page","service","file","choice","text","yes"); PAGES=dict(ai="/ai",phone="phone",skills="/skills",settings="/setup",phone_messages="/times#phone",accounts="/links")
+KINDS=("link","download","ability","page","service","file","choice","text","yes","key"); PAGES=dict(ai="/ai",phone="phone",skills="/skills",settings="/setup",phone_messages="/times#phone",accounts="/links",keys="/links#keys")
 SECRET=re.compile(r"(?i)pass\s?-?(word|code|phrase)|passwort|kennwort|mot de passe|contrase|\bsenha|密码|密碼|验证码|驗證碼|パスワード|認証コード|비밀번호|인증번호|\bpin\b|\botp\b|2fa|api.?key|secret|\btoken\b|cvv|card number|卡号|卡號")
 def load(desk):
     global P
@@ -14,7 +14,7 @@ def view(): return {c:dict(id=n["id"],note=n["note"],items=[{k:v for k,v in i.it
 def show(): F.parent.mkdir(parents=True,exist_ok=True); t=F.with_suffix(".tmp"); t.write_text(json.dumps(N,ensure_ascii=False,indent=1),encoding="utf-8"); t.replace(F); P.push("needs",view())
 def count(page):
     """What grows when the user has done what the page is for; None when that cannot be seen from here."""
-    return len(ai.mine()) if page=="ai" else len(P.phone.load()["phones"]) if page=="phone" else sum(x["kind"]!="in" for x in able.shelf().values()) if page=="skills" else int(ring.D["on"]) if page=="phone_messages" else links.count() if page=="accounts" else None
+    return len(ai.mine()) if page=="ai" else len(P.phone.load()["phones"]) if page=="phone" else sum(x["kind"]!="in" for x in able.shelf().values()) if page=="skills" else int(ring.D["on"]) if page=="phone_messages" else links.count() if page=="accounts" else vault.rev() if page=="keys" else None
 def item(x):
     """One need as the page shows it; a text says what is wrong; None: it is there already."""
     k=x.get("kind"); T=lambda f,n: P.clean(hands.txt(x.get(f),n)); o=dict(id=secrets.token_hex(4),kind=k,title=T("title",90),why=T("why",220),button=T("button",40),state="")
@@ -32,13 +32,21 @@ def item(x):
         if a=="pictures" and not able.painter(): return "None of the connected AIs can make pictures. Use kind page with page ai, so that the user can connect one, or offer something else."
         o["ability"]=a
     if k=="page":
-        if x.get("page") not in PAGES: return "page: "+", ".join(PAGES)
+        if x.get("page") not in PAGES or x.get("page")=="keys": return "page: "+", ".join(PAGES)
         o.update(page=x["page"],was=count(x["page"]))
+        if x["page"]=="ai" and x.get("company"):
+            if x["company"] not in("chatgpt","own",*setup.KEYS): return "company: chatgpt, own, "+", ".join(setup.KEYS)
+            o["add"]=x["company"]
+    if k=="key":   # pasted on the accounts page, never here
+        s=vault.ask(dict(x,url=x.get("url")))
+        if isinstance(s,str): return s
+        o.update(kind="page",page="keys",was=vault.rev())
     if k=="service":
         a=links.app(x.get("service")); s=links.seen.get(x.get("service"))
         if not a: return "service: take it from find_service"
         if a[0] in links.D["on"] or a[0] in links.mine(): return None
         try: s and links.probe(s)
+        except links.NoPress: return "This service has no login that works from here. Use kind key instead: look up in its own documentation where the key is made, the address of its interface and the header."
         except Exception: return "This service does not answer or cannot be connected from here. Take another one."
         o.update(service=a[0],name=a[1],host=links.host(a[2]))
     if k=="choice":
@@ -61,7 +69,7 @@ def ask(d):
     if "wrong" in out: return dict(out,shown=False,note="Nothing was shown. Correct this and call need_user again with everything.")
     if not its: return dict(out,shown=False,note="Nothing is missing. Go on.")
     with L: N[c]=dict(id=secrets.token_hex(4),note=P.clean(hands.txt(d.get("note"),200)),items=its); show()
-    return dict(out,shown=True,note="The user has a button for each of these now. End your turn with one short sentence: what you will do as soon as they are done. Do not repeat the list and do not explain where to click. The desk calls you again by itself.")
+    return dict(out,shown=True,note="The user has a button for each of these now. End your turn now. If the user asked something, such as which one is better or what it costs, answer that first, completely, with what you found; then one short sentence: what you will do as soon as they are done. Do not repeat the list and do not explain where to click. The desk calls you again by itself.")
 def settle(c):
     """Everything is answered: switch on what was agreed to, then the lead goes on."""
     n=N.pop(c); show(); its=n["items"]; line=[]; files=[]; yes=[i for i in its if i["state"]=="done"]; no=[i for i in its if i["state"]=="no"]
@@ -99,7 +107,7 @@ def act(p,d):
         elif how=="open":
             if k=="link":
                 if d.get("here") is not True and not os.environ.get("KIT_NO_BROWSER"): webbrowser.open(i["url"])   # here: the page opens it on the device in the user's hand
-            elif k=="page": P.push("go",dict(to=PAGES[i["page"]],phone=False))
+            elif k=="page": P.push("go",dict(to="/setup?add="+i["add"] if i.get("add") else PAGES[i["page"]],phone=False))
             elif k=="service":
                 e=links.again_open(i["service"]) or links.act("/links/join",dict(id=i["service"],phone=d.get("phone")))
                 if e and e is not True: return e

@@ -1,5 +1,17 @@
 # What is new
 
+## 0.7.0 (2026-12-27)
+
+- **Start from zero, just by chatting.** Say "I want to make videos, set everything up for me". The lead asks what matters, looks at what is already there, recommends the smallest setup that does it, gives you one button for each login and tests the result.
+- **Services for videos, pictures and voices.** fal.ai, Comfy Cloud (ComfyUI), Runway, Higgsfield, HeyGen and Replicate connect with a login on their own page. Prices are theirs; Comfy Cloud needs a paid plan.
+- **Services that only give a key.** Paste it once on the accounts page. It is stored encrypted on your computer, sent only to the addresses you saw, and the AI never sees it. Before anything that costs or changes something, you see what it is for and the price.
+- **Four skills of its own:** setting everything up, a guide to AI services, the whole way to a finished video, and a film director for story, shots, camera and prompts.
+- **A complete guide.** Nine lessons step by step, what each page is for, ready flows to start from, and a button that lets the lead do it with you. In all nine languages.
+- **It looks things up before it answers.** First in the guide, then in its skills, then on the web on the maker's own pages, instead of guessing or saying that it does not know.
+- **Films take clips from connected services** straight from their address.
+- **More that the lead can set for you:** notes of the members, kept charts, suggestions, skills, posts, recordings and more. The phone page shows the limits of your AIs.
+- **Fixed:** renaming the lead, changing its kind of work and removing a skill by asking for it did not work. A question could stay unanswered when a login button was shown with it.
+
 ## 0.6.1 (2026-12-26)
 
 - **The lead designs the flow chart.** Say what you want done and it draws the chart: who does which step, in what order, with which model. Choose what matters: least usage, the best result, or fastest. It waits until you press start.
