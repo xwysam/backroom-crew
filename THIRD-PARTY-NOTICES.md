@@ -44,3 +44,13 @@ When you press Install for speech, the app downloads `whisper.cpp` and a Whisper
 Backroom Crew is an independent project. It is not made, endorsed or supported by Nous Research, OpenAI, Anthropic or any other AI provider. Their names are used only to say what the app works with.
 
 The characters in `art/` are original. They were made for this project with an AI image model.
+
+`three.js` is an unmodified copy of `three.module.min.js` r170 from [three.js](https://github.com/mrdoob/three.js). It draws the living stage.
+
+```
+The MIT License
+
+Copyright © 2010-2024 three.js authors
+```
+
+The licence text is the same as the MIT License above.

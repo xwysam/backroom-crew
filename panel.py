@@ -2,7 +2,7 @@
 import json, os, queue, re, sys, threading, time, urllib.error, urllib.request as U
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import able, ai, better, board, chats, gateway, media, move, phone, plan, post, drive, proof, setup, widget, hands, need, times, ring, mind, links, film, update, vault
+import able, ai, better, board, chats, gateway, media, move, phone, plan, post, drive, proof, setup, widget, hands, need, times, ring, mind, links, film, update, purse, vault
 U.install_opener(U.build_opener(U.ProxyHandler({})))   # the desk only talks to this computer; a VPN or proxy must not get in between
 R=Path(__file__).resolve().parent; W=gateway.WORK; PORT=int(os.environ.get("KIT_PORT","8841")); API=f"http://127.0.0.1:{gateway.PORT}"
 STUCK=int(os.environ.get("KIT_STUCK","180")); AGENT={}; T={}; child=None; mates={}; test=dict(state="",why="",detail="")
@@ -105,7 +105,37 @@ def inside(e):
     """What went into a step and what came out."""
     a=clean(flat(e.get("args") or {}))[:1200]; g=clean(flat(e.get("got") or ""))[:1500] if e["is"]=="did" else ""; return "\n\n".join(x for x in(tr("step_in")+"\n"+a if a else "",tr("step_out")+"\n"+g if g else "") if x)
 KIND=dict(write_file="write",patch="write",terminal="term",process="term",web_search="web",web_extract="web",read_file="read",search_files="read",open_file="read",vision_analyze="read",computer_use="mouse")
+AREA=dict(widget="widget",member="crew",flow="flow",board="board",card="board",lead="ai",difficulty="ai",ai="ai",account="ai",skill="skill",schedule="time",conversation="chat")
+def acts(e):
+    """The parts of one step, one after the other, so that the page can show how it is done: steps of a chart, changes at the desk, what a search found."""
+    a=e.get("args") if isinstance(e.get("args"),dict) else {}; g=e.get("got"); o=[]; t=lambda v,n=90:clean(" ".join(str(v if v is not None else "").split()))[:n]
+    if e["tool"]=="plan_work": return [dict(i="step",v=t(x.get("title")),w=t(x.get("who"),40),g=t(x.get("goal"),110),a=[n for n in x.get("after") or [] if isinstance(n,int)] if isinstance(x.get("after"),list) else []) for x in a.get("steps") or [] if isinstance(x,dict)][:12]
+    if e["tool"]=="desk_do":
+        for c in a.get("changes") if isinstance(a.get("changes"),list) else [a.get("changes")]:
+            if isinstance(c,str):
+                try: c=json.loads(c)
+                except ValueError: c=dict(do=c)
+            if not isinstance(c,dict): continue
+            if isinstance(c.get("with"),dict): c={**c,**c["with"]}
+            d=str(c.get("do") or ""); v=next((c[k] for k in("title","new_name","new_title","name","number","difficulty","text","language","kind") if isinstance(c.get(k),(str,int)) and not isinstance(c.get(k),bool) and c[k]!=""),""); m=" ".join(str(x).split("|")[-1] for x in(c.get("ai"),c.get("thinking")) if x)
+            o.append(dict(i="add" if d.endswith(("_add","_keep")) else "del" if d.endswith(("_remove","_delete","_clear","_drop")) else "edit",g=AREA.get(d.split("_")[0],"set"),v=t(v)+(": " if v and m else "")+t(m)))
+        return o[:20]
+    if e["tool"]=="web_search" and e["is"]=="did":
+        def dig(x):
+            if isinstance(x,dict):
+                if x.get("title") and x.get("url"): o.append(dict(i="hit",v=t(x["title"]),w=t(re.sub(r"^https?://(www\.)?","",str(x["url"])).split("/")[0],50)))
+                else: [dig(y) for y in x.values()]
+            elif isinstance(x,list): [dig(y) for y in x]
+        if isinstance(g,str):
+            try: g=json.loads(g)
+            except ValueError: g=None
+        dig(g); return o[:6]
+    try: return [dict(i=str(x.get("i") or "edit"),v=t(x.get("v"),140)) for x in own.scene(e["tool"],a)][:20] if own and hasattr(own,"scene") else []
+    except Exception as x: print("own scene:",type(x).__name__,file=sys.stderr); return []
 def screen(e):
+    s=screen_(e); s=dict(s,parts=p) if (p:=acts(e)) else s; a=(e.get("args") or {}).get("about") if e["tool"]=="desk_look" and isinstance(e.get("args"),dict) else None
+    return dict(s,menu=True) if isinstance(a,(list,str)) and "everything" in a else s
+def screen_(e):
     """What this step looks like on the worker's little screen."""
     a=e.get("args") if isinstance(e.get("args"),dict) else {}; g=e.get("got") if e["is"]=="did" else ""; k=KIND.get(e["tool"],"tool")
     h=tell(e["tool"],a,0) if k in("mouse","tool") else fname(a.get("path") or a.get("image_url") or a.get("pattern") or "") if k in("write","read") else clean(a.get("command") or a.get("query") or a.get("url") or next(iter(a.get("urls") or []),"") or "")[:160]
@@ -163,7 +193,7 @@ def crew():
             S["_crew"]=S.get("_crew",0)+len(l)
             try: e=json.loads(l)
             except ValueError: continue
-            if e["is"] in("do","did"): step(e); continue
+            if e["is"] in("do","did"): purse.saw(e); step(e); continue
             if e["is"]=="route": routes[e["goal"]]=dict(model=e["model"] or ai.lead().split("|",1)[-1],level=e["level"],effort=e.get("effort","")); continue
             S["last"]=time.time(); m=mates.get(e["sid"])
             if e["is"]=="start":
@@ -514,6 +544,7 @@ class H(BaseHTTPRequestHandler):
         if p=="/board": return self.out(200,(R/("board.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
         if p=="/ai": return self.out(200,(R/("ai.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
         if p=="/guide": return self.out(200,(R/("guide.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
+        if p=="/can/state": return self.out(200,dict(list=hands.menu()))
         if p=="/guide/state":
             k=setup.load(); return self.out(200,dict(boot=BOOT,words=setup.guide(AGENT["name"]),move=not self.phone and move.asks(),own=own_links(self.phone),lang=T["_code"],lost=tr("lost"),skills=tr("sk_t"),fail=tr("x_conn"),path=clean(str(W)),busy=bool(S.get("_cfg") or setup.screen["state"]=="run"),on=dict({x:x not in (k.get("off") or []) for x in setup.SWITCH},screen=bool(k.get("screen"))),new=not k.get("tour") and not os.environ.get("KIT_NO_TOUR")))
         if p=="/skills": return self.out(200,(R/("skills.html" if setup.load().get("done") else "setup.html")).read_bytes(),"text/html; charset=utf-8")
@@ -527,12 +558,12 @@ class H(BaseHTTPRequestHandler):
             if isinstance(x,Path): return self.give(x,"save=1" in self.path)
             return self.out(x[0],x[1],*x[2:3] if x[2] else ()) if x else self.out(404,{"error":tr("x_file")})
         if p=="/skill/state": return self.out(200,able.view())
-        if p=="/ai/state": ai.refresh(60); return self.out(200,ai.small() if self.phone else ai.view())
+        if p=="/ai/state": ai.refresh(60); purse.refresh(600); return self.out(200,dict(ai.small() if self.phone else ai.view(),purse=purse.view(bool(self.phone))))
         if p=="/board/state": return self.out(200,board.view())
         if p=="/board/ais":
             try: return self.out(200,ai.models("?new" in self.path))
             except Exception: return self.out(502,{"error":tr("x_conn")})
-        if p in("/app.css","/app.js","/flow.js"): return self.out(200,(R/p[1:]).read_bytes(),"text/css; charset=utf-8" if p[-3:]=="css" else "text/javascript; charset=utf-8")
+        if p in("/app.css","/app.js","/flow.js","/stage.css","/stage.js","/three.js","/show.js","/show.css","/can.js"): return self.out(200,(R/p[1:]).read_bytes(),"text/css; charset=utf-8" if p[-3:]=="css" else "text/javascript; charset=utf-8")
         if p=="/words": return self.out(200,T)
         if p=="/phone/state": return self.out(200,phone.view())
         if p.startswith("/art/"):
@@ -650,7 +681,7 @@ def up():
 serving=False   # the page can be opened; the engine is ready a moment earlier
 def main():
     global child,serving
-    W.mkdir(parents=True,exist_ok=True); able.ours(); vault.load(sys.modules[__name__]); reload_words(); chats.load(tr("old_chat")); board.load(sys.modules[__name__]); better.load(sys.modules[__name__]); move.load(sys.modules[__name__]); own_start(); post.load(sys.modules[__name__]); drive.load(sys.modules[__name__]); widget.load(sys.modules[__name__]); hands.load(sys.modules[__name__]); need.load(sys.modules[__name__]); ring.load(sys.modules[__name__]); mind.load(sys.modules[__name__]); links.load(sys.modules[__name__]); film.P=sys.modules[__name__]; update.load(sys.modules[__name__]); times.load(sys.modules[__name__]); able.P=ai.P=media.P=phone.P=sys.modules[__name__]; CREWLOG.unlink(missing_ok=True)
+    W.mkdir(parents=True,exist_ok=True); able.ours(); vault.load(sys.modules[__name__]); purse.load(sys.modules[__name__]); reload_words(); chats.load(tr("old_chat")); board.load(sys.modules[__name__]); better.load(sys.modules[__name__]); move.load(sys.modules[__name__]); own_start(); post.load(sys.modules[__name__]); drive.load(sys.modules[__name__]); widget.load(sys.modules[__name__]); hands.load(sys.modules[__name__]); need.load(sys.modules[__name__]); ring.load(sys.modules[__name__]); mind.load(sys.modules[__name__]); links.load(sys.modules[__name__]); film.P=sys.modules[__name__]; update.load(sys.modules[__name__]); times.load(sys.modules[__name__]); able.P=ai.P=media.P=phone.P=sys.modules[__name__]; CREWLOG.unlink(missing_ok=True)
     if setup.load().get("done") and gateway.python():
         chats.scrub(); setup.config(setup.load()["provider"],setup.load()["model"])   # settings of this kit version
         print("Starting Hermes...",flush=True)

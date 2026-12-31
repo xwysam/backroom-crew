@@ -3,9 +3,9 @@ Set HERMES_PY to test with a particular engine. Screenshots go to tests/out."""
 import os, shutil, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-R=Path(__file__).resolve().parent.parent; O=R/"tests"/"out"; O.mkdir(exist_ok=True); T=Path(tempfile.mkdtemp(prefix="crew-new-")); U="http://127.0.0.1:8851/"; FAKE="sk-or-v1-"+"0"*64; bad=[]
+R=Path(__file__).resolve().parent.parent; O=R/"tests"/"out"; O.mkdir(exist_ok=True); T=Path(tempfile.mkdtemp(prefix="crew-new-")); U="http://127.0.0.1:8893/"; FAKE="sk-or-v1-"+"0"*64; bad=[]
 def check(n,ok): print("ok  " if ok else "FAIL",n,flush=True); ok or bad.append(n)
-p0=subprocess.Popen([sys.executable,"-X","utf8",str(R/"panel.py")],env=dict(os.environ,KIT_HOME=str(T/"home"),KIT_WORK=str(T/"work"),KIT_PORT="8851",KIT_API_PORT="8692",KIT_NO_BROWSER="1"),stdout=open(O/"panel.txt","w",encoding="utf-8"),stderr=subprocess.STDOUT)
+p0=subprocess.Popen([sys.executable,"-X","utf8",str(R/"panel.py")],env=dict(os.environ,KIT_HOME=str(T/"home"),KIT_WORK=str(T/"work"),KIT_PORT="8893",KIT_API_PORT="8692",KIT_NO_BROWSER="1"),stdout=open(O/"panel.txt","w",encoding="utf-8"),stderr=subprocess.STDOUT)
 try:
     for _ in range(30):
         try: urllib.request.urlopen(U,timeout=2); break

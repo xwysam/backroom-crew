@@ -24,6 +24,8 @@ And you can watch all of it. No terminal and no wall of logs: a living command d
 |---|---|
 | **A crew, not a chat box** | One lead plans, delegates and combines. Every member has its own specialty, memory and task. |
 | **AI that designs the workflow** | Say what you want done and it draws the whole chart, then tunes it for least usage, best result or speed. |
+| **You see how it is done** | Every step plays as a small scene while it happens: the chart grows, results come in, a text is written. Play it again whenever you like. |
+| **It tells you what it can do** | One button shows everything it can do, with sentences to tap. No need to know what to ask for. |
 | **It checks and repairs its own work** | Three layers of checks. If something fails, the approach changes, never the goal. |
 | **It gets better with use** | It learns from jobs that went well and jobs that got stuck, and proposes improvements. You approve each one. |
 | **Careful with your budget** | Light models for easy steps, strong ones where they count, tools only when needed. |

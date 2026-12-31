@@ -108,6 +108,8 @@ def small():
         x=a["left"]; o.append(dict(id=a["id"],name=a["name"],today=a["today"],week=a["week"],models=a["models"],who=a["who"],left=dict(w(x),seats=[dict(w(s),label=s.get("label","")) for s in x.get("seats") or []]) if x else None))
     return dict(time=v["time"],busy=v["busy"],ais=o)
 def seats(): return (now["left"].get("chatgpt") or {}).get("seats") or []
+def number(s): m=re.fullmatch(r"account-(\d+)",s.get("label") or ""); return int(m[1]) if m else 1   # the same number as on the page
+def used_now(): return next((s["id"] for s in seats() if s["windows"] and all(w["used"]<100 for w in s["windows"])),(seats() or [dict(id="")])[0]["id"])
 def seat(d):
     """One ChatGPT account more, less, or in front. The engine keeps the sign-ins and goes on to the next one when one is used up."""
     do,i=d.get("do"),str(d.get("seat") or ""); lg=setup.login
@@ -120,13 +122,18 @@ def seat(d):
     if P.S["state"] in("working","ask","stopping") or board.busy(): return P.tr("x_busy")
     r=subprocess.run(gateway.hermes("auth",*(("remove","openai-codex",i) if do=="drop" else ("priority","openai-codex",i,"0"))),env=gateway.env(),stdin=subprocess.DEVNULL,capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=60,creationflags=gateway.HIDE)
     if r.returncode: return P.tr("x_conn")
-    a=seats(); b=[s for s in a if s["id"]!=i]; now["left"]["chatgpt"]["seats"]=b if do=="drop" else [next(s for s in a if s["id"]==i),*b]; refresh(0); return ""
+    a=seats(); b=[s for s in a if s["id"]!=i]; now["left"]["chatgpt"]["seats"]=b if do=="drop" else [next(s for s in a if s["id"]==i),*b]
+    if do=="first":   # conversations that are open keep the old account until the engine starts anew
+        P.S["_cfg"]=True
+        try: P.restart()
+        finally: P.S["_cfg"]=False
+    refresh(0); return ""
 def view():
     if setup.login.get("kind")=="seat" and setup.login["state"]=="ok": setup.login.update(state="",kind=""); refresh(0)
     k=setup.load(); s=spent(); crew=board.crew(); ids=mine(); lead=setup.card()["name"]
     return dict(time=time.time(),busy=now["busy"],login=dict(state=setup.login["state"],url=setup.login["url"]) if setup.login.get("kind")=="seat" else None,lead=dict(name=lead,effort=k.get("lead_effort") or "",ai=f"{k.get('provider')}|{k.get('model')}"),crew=crew,levels=levels(),own=k.get("levels") or {},effort=k.get("effort") or {},effort0={n:fit(levels().get(n) or f"{k.get('provider')}|{k.get('model')}",e) or "none" for n,e in EFFORT.items()},ais=[dict(id=i,name=names()[i],prov=(p:=setup.target(i)),left=left(i),today=s(p)[0],week=s(p)[1],models=by_model(p),page=page(i),who=[lead]*(k.get("which")==i)+[a["name"] for a in crew if a["ai"].split("|")[0]==p or not a["ai"] and k.get("which")==i],key=i in setup.KEYS) for i in ids],more=[dict(id=i,name=n) for i,n in names().items() if i not in ids and not i.startswith("own_")]+[dict(id="own",name=P.tr("own_t"))])
 def act(p,d):
-    if p=="/ai/refresh": refresh(20); return ""
+    if p=="/ai/refresh": import purse; refresh(20); purse.refresh(20); return ""
     if p=="/ai/seat": return seat(d)
     if p=="/ai/member":   # counts from the member's next job
         v=str(d.get("ai") or "")

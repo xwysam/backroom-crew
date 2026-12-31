@@ -1,5 +1,18 @@
 # What is new
 
+## 0.8.0 (2026-12-31)
+
+- **A living stage.** The lead is a shape of light in the middle, the crew stands around it, and whoever works lights up. It can be switched off under "Living stage".
+- **Watch how it is done.** Every step plays as a small scene: the chart grows step by step, changes at the desk appear one after the other, search results come in, a text is written. Afterwards you can play it again. It uses no extra AI.
+- **"What I can do".** One button shows everything, with sentences to tap. Ask the lead and it tells you properly, instead of in two lines.
+- **Charts have a lock.** Nothing in a flow chart changes by a slip of the finger: open the lock, change it, confirm.
+- **The phone shows everything on one page.** What is running, who is working, what waits for you and what is left of your AIs. Tap for the details.
+- **The lead can change the ChatGPT account** when you have added several.
+- **Connected services show what is left** and what each use took from it.
+- **Skip a question or a job** you no longer want.
+- **Videos and posts** are sorted by piece and by website.
+- **Fixed:** on the phone, a waiting chart was cut off and could not be scrolled.
+
 ## 0.7.0 (2026-12-27)
 
 - **Start from zero, just by chatting.** Say "I want to make videos, set everything up for me". The lead asks what matters, looks at what is already there, recommends the smallest setup that does it, gives you one button for each login and tests the result.

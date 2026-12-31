@@ -58,7 +58,7 @@ try:
             return False
         check("three teammates start, side by side",ready(lambda:g.locator(".mate.busy").count()==3,60)); check("the desk says how many are working",ready(lambda:"3 teammates" in g.inner_text("#h"),5)); g.wait_for_timeout(700); g.screenshot(path=O/"crew-working.png")
         check("each card shows what that teammate is doing",ready(lambda:"riting" in " ".join(g.locator(".mate em").all_inner_texts()),20))
-        check("everybody has a screen, the unnamed teammate too",g.locator("#small .pc").count()==4 and g.locator("#small .pc.on, #small .pc.ask").count()==3); check("a small screen shows the real words being written",ready(lambda:any(x in g.inner_text("#small") for x in("soup 5","leeks")),20)); g.screenshot(path=O/"crew-room.png")
+        check("everybody has a screen, the unnamed teammate too",g.locator("#small .pc").count()==4 and g.locator("#small .pc.on, #small .pc.ask").count()==3); check("a small screen shows the real words being written",ready(lambda:any(x in g.text_content("#small") for x in("soup 5","leeks")),20)); g.screenshot(path=O/"crew-room.png")
         check("a teammate's risky step asks the user",ready(lambda:panel.S["state"]=="ask",20)); g.wait_for_timeout(600); g.screenshot(path=O/"crew-ask.png"); g.click("#no")
         check("the lead waits, then finishes",ready(lambda:panel.S["state"]=="done",90)); g.wait_for_timeout(500); g.screenshot(path=O/"crew-done.png"); its=chats.items(panel.S["chat"]); m=[i for i in its if i["kind"]=="mate"]
         check("all three handed in",len(m)==3 and not any(i.get("busy") for i in m)); check("their files are there",(T/"work"/"prices.txt").exists() and (T/"work"/"shopping-list.txt").exists())

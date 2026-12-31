@@ -32,6 +32,8 @@ try:
         add.first.click(); g.locator("#dy").click(); ready(lambda:g.get_by_text("Do not add",exact=True).count()==1); g.get_by_text("Do not add",exact=True).click(); check("it can be stopped",ready(lambda:setup.login["proc"] is None and g.get_by_text("Do not add",exact=True).count()==0))
         r=[panel.act("/ai/seat",x) for x in(dict(do="drop",seat="zz"),dict(do="x",seat="aa"),dict(do="first",seat="--help"))]; check("nonsense is refused",all(r)); panel.S["state"]="working"; check("not while the crew works",bool(panel.act("/ai/seat",dict(do="drop",seat="aa")))); panel.S["state"]="idle"
         g.set_viewport_size(dict(width=390,height=800)); g.wait_for_timeout(300); check("fits a narrow window",g.evaluate("document.documentElement.scrollWidth<=innerWidth")); g.screenshot(path=O/"seats-small.png"); check("no page errors",not errs); print(errs or ""); b.close()
+    import hands; panel.S["state"]="done"; have[:]=[seat("bb","account-2","two",40,5),seat("aa","openai-codex-oauth-1","one",0,0)]; ai.refresh(0); time.sleep(.6); l=hands.see("ai")["chatgpt_accounts"]; check("the lead sees the accounts by their numbers",[(x["number"],x["in_use"]) for x in l]==[(2,True),(1,False)] and "example" not in json.dumps(l))
+    hands.later.clear(); hands.one("account_use",dict(number=1),[]); check("it can choose one",len(hands.later)==1); _,go=hands.later.pop(); go(); check("and it comes first",ai.seats()[0]["id"]=="aa" and "auth priority openai-codex aa 0" in log())
     import phone; check("a phone cannot change accounts",not phone.DO.fullmatch("/ai/seat"))
 finally: setup.cancel(); shutil.rmtree(T,ignore_errors=True)
 print("failed: "+", ".join(bad) if bad else "all ok",flush=True); os._exit(bool(bad))

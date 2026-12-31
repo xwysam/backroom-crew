@@ -162,7 +162,7 @@ def final(p):
         if p not in plan.plans() or p["state"]!="sum": return
         if cs: cost(cs[-1],n)
         p.update(last=False,seen=why)
-        if v=="PASS" and p["chat"] in chats.idx: p.update(state="done",end=time.time(),checked="ok",why=""); sec=int(time.time()-(p["start"] or p["t"])); P.add("end",T("e_done",sec//60,sec%60)+"\n"+T("e_team",P.AGENT["name"],len({c["who"] for c in cs}))+"\n"+T("p_ok")+(": "+why if why else ""),c=p["chat"],ok=True)
+        if v=="PASS" and p["chat"] in chats.idx: p.update(state="done",end=time.time(),checked="ok",why=""); plan.over(p); sec=int(time.time()-(p["start"] or p["t"])); P.add("end",T("e_done",sec//60,sec%60)+"\n"+T("e_team",P.AGENT["name"],len({c["who"] for c in cs}))+"\n"+T("p_ok")+(": "+why if why else ""),c=p["chat"],ok=True)
         elif v=="FAIL" and not p.get("fixed") and p["chat"] in chats.idx:
             p["fixed"]=True; j=plan.Job("This message comes from the desk, not from the user. The finished job \""+p["title"]+"\" was checked once more as a whole and is not right yet: "+why+"\n\nWhat the user wanted: "+(p["goal"] or p["title"])+"\n\nCorrect exactly this yourself, in the files where it matters. Then give the user the finished result again in a few clear sentences, with the names of the files. Do not start a new plan and do not hand out work.")
             j.show=T("p_lastjob",why); j.plan=p["id"]; plan.send(p,j)

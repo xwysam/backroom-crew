@@ -16,15 +16,22 @@ def load(desk):
 def save(): F.parent.mkdir(parents=True,exist_ok=True); t=F.with_suffix(".tmp"); t.write_text(json.dumps(D,ensure_ascii=False,indent=1),encoding="utf-8"); t.replace(F)
 def store(n):
     """For the user who posts it themself: words to copy and files to save, on the desk and on the phone."""
-    with L: D["posts"]=[dict(id=n.get("id") or secrets.token_hex(4),t=time.time(),site=n["site"],where=n["where"],title=n["title"],text=n["text"],pics=n["pics"],sent=""),*D["posts"]][:40]; save()
+    with L: D["posts"]=[dict(id=n.get("id") or secrets.token_hex(4),t=time.time(),site=n["site"],where=n["where"],title=n["title"],text=n["text"],pics=n["pics"],sent=""),*D["posts"]][:200]; save()
     P.state(posts=len(D["posts"]))
+def put(about,items):
+    """A whole set for one work, one post for each website. What the user has sent already stays as it is."""
+    with L:
+        kept=[x for x in D["posts"] if x.get("about")!=about or x["sent"]]; have={x["site"] for x in kept if x.get("about")==about}
+        new=[dict(id=secrets.token_hex(4),t=time.time(),about=about,site=x["site"],where=x.get("where",""),title=x.get("title",""),text=x.get("text",""),pics=[str(p) for p in x.get("pics",[])],sent=x.get("sent","")) for x in items if x["site"] not in have]
+        D["posts"]=[*new,*kept][:200]; save()
+    P.state(posts=len(D["posts"])); return len(new)
 def get(i): return next((x for x in D["posts"] if x["id"]==i),None)
 def file(i,n):
     x=get(i); p=Path(x["pics"][int(n)]) if x and str(n).isdigit() and int(n)<len(x["pics"]) else None; return p if p and p.is_file() else None
 def big(p): n=p.stat().st_size; return f"{n/1e6:.1f} MB" if n>=1e5 else f"{max(1,round(n/1e3))} KB"
 APP={"小红书":"https://www.xiaohongshu.com/","抖音":"https://www.douyin.com/","哔哩哔哩":"https://www.bilibili.com/","Pinterest":"https://www.pinterest.com/","Reddit":"https://www.reddit.com/","TikTok":"https://www.tiktok.com/","YouTube":"https://studio.youtube.com/","X":"https://x.com/","Tumblr":"https://www.tumblr.com/"}   # where the app or its front page opens
 def view():
-    with L: return dict(posts=[dict({k:x[k] for k in("id","site","where","title","text","sent")},go=APP.get(x["site"]) or (which(x["site"]) or ("","",""))[2],media=[dict(name=p.name,kind=media.kind(p.name),there=p.is_file(),size=big(p) if p.is_file() else "") for p in map(Path,x["pics"])]) for x in D["posts"]])
+    with L: return dict(posts=[dict({k:x[k] for k in("id","site","where","title","text","sent")},about=x.get("about") or (re.search("《(.+?)》",x["title"]+x["text"]) or ("",""))[1],go=APP.get(x["site"]) or (which(x["site"]) or ("","",""))[2],media=[dict(name=p.name,kind=media.kind(p.name),there=p.is_file(),size=big(p) if p.is_file() else "") for p in map(Path,x["pics"])]) for x in D["posts"]])
 def on(k="on"): return bool(D[k] and setup.load().get("screen"))
 def which(name,of=None): return next((s for s in of or SITES if re.search(s[1],name,re.I)),None)
 def tight(t): return re.sub(r"\s+","",str(t or ""))

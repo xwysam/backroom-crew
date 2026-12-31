@@ -247,6 +247,7 @@ def join(a):
             while not free(): time.sleep(1)
             with L: D["on"]=[*(x for x in D["on"] if x!=i),i]; D["more"]=[m for m in D["more"] if m["id"]!=i]+([seen[i]] if i in seen else []); save()
             ok=again()
+            if ok: import purse; purse.refresh(0,{i})
     except Exception as x: print("connect:",type(x).__name__,flush=True); ok=False
     finally: proc=None
     if not ok:
@@ -337,7 +338,7 @@ def probe(m):
     return m["login"]
 def count(): return len(D["mail"])+len(D["cal"])+len(D["on"])
 def brief(): return dict(with_a_key=vault.names(),mail=[a["addr"] for a in D["mail"]],calendars=[c["name"] for c in D["cal"]],services=[app(i)[1] for i in (*D["on"],*filter(None,mine())) if app(i)],can_be_connected=[a[1] for a in APPS if a[0] not in D["on"]]+["mail (Gmail, QQ, 163, iCloud, Yahoo and most others, not Outlook)","calendars that can be read (Google, Outlook, iCloud)"])
-def view(): return dict(**vault.view(),mail=[dict(id=a["id"],addr=a["addr"]) for a in D["mail"]],cal=[dict(id=c["id"],name=c["name"]) for c in D["cal"]],apps=[dict(id=a[0],name=a[1],login=bool(a[3]),on=a[0] in D["on"]) for a in APPS if a[0] not in mine()]+[dict(id=m["id"],name=m["name"],login=bool(m["login"]),on=True,about=m["by"]) for m in D["more"]],kinds=[dict(id=k,name=v[0],ends=v[4],url=v[3]) for k,v in MAIL.items()],now=now,busy=P.S["state"] in("working","ask","stopping"))
+def view(): import purse; purse.refresh(900); return dict(**vault.view(),purse=purse.view()["all"],mail=[dict(id=a["id"],addr=a["addr"]) for a in D["mail"]],cal=[dict(id=c["id"],name=c["name"]) for c in D["cal"]],apps=[dict(id=a[0],name=a[1],login=bool(a[3]),on=a[0] in D["on"]) for a in APPS if a[0] not in mine()]+[dict(id=m["id"],name=m["name"],login=bool(m["login"]),on=True,about=m["by"]) for m in D["more"]],kinds=[dict(id=k,name=v[0],ends=v[4],url=v[3]) for k,v in MAIL.items()],now=now,busy=P.S["state"] in("working","ask","stopping"))
 def mine():
     """Services that the user's own tools already reach; the page does not offer them a second time."""
     try: return [v.get("service") for v in json.loads((gateway.HOME/"own"/"tools.json").read_text(encoding="utf-8")).values()]

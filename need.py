@@ -74,7 +74,7 @@ def settle(c):
     """Everything is answered: switch on what was agreed to, then the lead goes on."""
     n=N.pop(c); show(); its=n["items"]; line=[]; files=[]; yes=[i for i in its if i["state"]=="done"]; no=[i for i in its if i["state"]=="no"]
     for i in its:
-        a="the user does not want this" if i["state"]=="no" else dict(link="done, the user says",download="the user agrees to this download from "+i.get("host",""),ability="switched on",page="done",service="connected; open its tools with open_tools",file="the files are attached",yes="the user says yes").get(i["kind"]) or "the user's answer: "+i.get("answer","")
+        a="the user does not want this" if i["state"]=="no" else dict(link="done, the user says",download="the user agrees to this download from "+i.get("host",""),ability="switched on",page="done",service="connected; open its tools with open_tools and work with them, also for its models and prices, instead of the web. If desk_look accounts says that its balance is unknown and it costs money, find out where it tells it and set balance_from",file="the files are attached",yes="the user says yes").get(i["kind"]) or "the user's answer: "+i.get("answer","")
         line.append(f"- {i['title']}: {a}"); files+=i.pop("files",[])
     def go():
         for i in yes:

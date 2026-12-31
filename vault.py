@@ -104,9 +104,12 @@ def fill(v,got):
     def data(m): f=mine(m[1]); return f"data:{mimetypes.guess_type(f.name)[0] or 'application/octet-stream'};base64,"+base64.b64encode(f.read_bytes()).decode()
     return PUT.sub(data,v)
 def call(d):
-    try: return calls(d)
+    paid=[]
+    try: return calls(d,paid)
     except No as e: return dict(error=str(e))
-def calls(d):
+    finally:
+        if paid: import purse; purse.used("k:"+paid[0]["id"],paid[0]["name"],d.get("why"))
+def calls(d,paid):
     if P.S["state"]!="working": return dict(error="Only while a task of the user is being worked on.")
     k=hands.pick(K,d.get("service"),lambda x:x["name"]); cs=d.get("calls"); cs=[c for c in cs if isinstance(c,dict)][:40] if isinstance(cs,list) else []
     if not k: return dict(error="This service is not connected with a key. Connected: "+(", ".join(names()) or "none")+". Connect one with need_user, kind key; first look with find_service whether it has a login instead.")
@@ -134,6 +137,7 @@ def calls(d):
             if c.get("save"): f=clip(u) if h not in k["hosts"] else None
             if c.get("save") and f: out.append(dict(call=n,file=str(f))); continue
             while True:
+                if c["_m"]!="GET": paid[:]=[k]
                 code,ty,b=fetch(u,k,c["_m"],body,kind,most=400_000_000 if c.get("save") else 30_000_000)
                 try: a=json.loads(b)
                 except ValueError: a=None

@@ -1,11 +1,12 @@
 """The lead's hands on this program. The user says what they want; the lead looks with desk_look and changes it with desk_do, so nobody has to know where anything is.
 What the lead never does here: log in, enter keys, let phones in, answer a question that was put to the user. Deleting, and switching an ability on, asks the user with yes and no first."""
 import json, re, threading, time
-import ai, able, better, board, chats, drive, links, media, move, plan, post, ring, setup, times, widget
+import ai, able, better, board, chats, drive, links, media, move, plan, purse, post, ring, setup, times, widget
 P=None; LK=threading.RLock(); later=[]; ask_=dict(ev=None,yes=False); way=dict(phone=False)
 COLORS=("teal","yellow","green","red","blue","purple"); ABLE=dict(web="web",commands="terminal",pictures="image_gen",mouse_and_keyboard="screen"); NET=dict(posting="post",web_ai="ai")   # work in the user's own browser
 PAGES=dict(home="/",board="/board",ai="/ai",skills="/skills",guide="/guide",posts="/posts",improve="/better",settings="/setup",recordings="/replays",memories="/move",phone="phone",flow_chart="flow",arrange_widgets="widgets",schedule="/times",accounts="/links",lessons="/guide#a1",pages="/guide#a3"); FAR=("ai","skills","settings","memories","phone","accounts")   # not on the phone
 HOW=dict(
+everything="""All you can do for the user, with sentences they can say.""",
 guide="""How everything here works: pages, abilities, lessons step by step (AIs, videos, flow charts, posting, phone, mail, schedule, saving usage), problems. Give desk_look the user's question; it returns the parts that fit. Answer from them. When they want it done, do it with desk_do, plan_work or the tool for it, and ask with need_user for what only they can give. open_page: lessons or pages shows the guide.""",
 widgets="""widget_add: kind (clock, note, todo, days = days until a date, ask = a button that puts a ready-made request into the message box, link, quota = AI limit, board = numbers of the task board), title, place (top, left, right, bottom), color (teal, yellow, green, red, blue, purple), big (true/false), shown_on (both, desk, phone); text for note and ask; items (list of texts) for todo; links (list of "name address") for link; day (YYYY-MM-DD) for days; zone (such as Asia/Tokyo) for clock; before (id of the widget it goes in front of)
 widget_change: id, and only what changes, with the same fields; also for moving. For ticking a to-do: done (its text) or open (its text)
@@ -19,9 +20,10 @@ member_change: name, and what changes: new_name, good_at, ai, thinking
 member_remove: name. The user is asked
 member_note: name, text. The member remembers it. member_forget: name, text (a part of the note)
 ai: "company|model" exactly as in the list of ais, "lead" for the same as yours, or "" for automatic. thinking: "" for automatic, or low, medium, high, xhigh""",
-flow="""A new chart is made with plan_work, not here. For the chart of this conversation, only steps that have not begun:
+flow="""A new chart is made with plan_work, not here. For the chart of this conversation, only steps that have not begun. A chart with a lock cannot be changed: tell the user to open the lock on the chart first, never go around it:
 flow_start: starts or goes on. Only when the user has said that it should start
 flow_stop
+flow_skip: puts a chart that waits for the user out of the way, nothing is deleted; flow_start brings it back
 flow_rename: title
 flow_step: step (number), and what changes: title, details, goal, who, difficulty (easy, normal, hard), after (numbers of the steps that come first), back_to (number, for a loop), rounds (1 to 5)
 flow_add: title, details, goal, who, difficulty, after, before (number of the step it goes in front of)
@@ -37,6 +39,7 @@ card_stop: title. card_again: title, text (what should be different)
 What waits for the user's yes on a card is theirs to answer.""",
 ai="""lead_ai: ai ("company|model" from the list), thinking
 difficulty_ai: difficulty (easy, normal, hard), ai, thinking. Which AI does steps of this difficulty
+account_use: number. Which of the user's ChatGPT accounts is used first, by its number in the list of chatgpt_accounts. It counts after your answer; say so. When one is used up the next one goes on by itself. Never ask the user to switch themself
 ai_refresh: asks the companies again how much is left
 ai_remove: company (its id, the part before | in the list). Its key is deleted here. The user is asked
 Connecting an AI is the user's own: need_user, kind page, page ai, company (chatgpt, gemini, openrouter, deepseek, kimi, glm, qwen, openai, anthropic, grok, own = any other address): it opens exactly the page where they log in or paste the key.""",
@@ -63,7 +66,9 @@ schedule_remove: id
 schedule_now: id. Does it once now, after your answer
 phone_messages: on (true/false), show_text (true/false: also say what it is about). A message on the phone when something is ready or waits for the user. The first time the phone needs a small free app: ask with need_user, kind page, page phone_messages.
 phone_test: sends a message to the phone to try it""",
-accounts="""The user's mail, calendars and services. account_remove: name. Disconnects it here; the user is asked. To connect mail or a calendar: need_user with kind page, page accounts; a service: find_service, then need_user with kind service. To use them: open_tools, domain mail, or the name of the service.""",
+accounts="""The user's mail, calendars and services. account_remove: name. Disconnects it here; the user is asked. To connect mail or a calendar: need_user with kind page, page accounts; a service: find_service, then need_user with kind service. To use them: open_tools, domain mail, or the name of the service.
+What is left with each service and what was used shows by itself on the page ai, and here under balance.
+balance_from: name, and for a service with a login tool (one of its own tools that only reads and needs nothing), for one with a key url (GET, on its own address); field (where in the answer the number is, such as data.credits_left), currency. Only when balance says unknown: first look in the service's own tools or documents where it tells what is left. It is tried at once.""",
 conversations="""conversation_rename: title (leave out for this conversation), new_title
 conversation_remove: title. The user is asked""",
 improve="""What the desk learned from finished jobs. improve_now: looks for suggestions now, uses some of the AI limit. improve_auto: on (true/false)
@@ -94,13 +99,21 @@ def row(w):
     if w["k"]=="todo": o["items"]=[("[x] " if r["d"] else "")+r["t"] for r in w["rows"]]
     if w["k"]=="link": o["links"]=[r["t"]+" "+r["u"] for r in w["rows"]]
     return o
+def menu():
+    """All it can do, in the user's language: the guide's list, what is switched off, and what the user's own screens add."""
+    k=setup.load(); off=set(k.get("off") or [])|(set() if k.get("screen") else {"screen"}); o=[dict(k=a,t=t,s=s,ex=list(e),off=a in off) for a,t,s,e in setup.guide(P.AGENT["name"])["can"]]
+    try: mine=P.own.menu() if P.own and hasattr(P.own,"menu") else []
+    except Exception: mine=[]
+    return [dict(k="own",t=x["t"],s=x["s"],ex=x["ex"],off=False) for x in mine]+o
 def see(about):
+    if about=="everything": return dict(list=[dict(title=x["t"],what=x["s"],the_user_can_say=x["ex"],**(dict(switched_off=True) if x["off"] else {})) for x in menu()],how_to_answer="""Do not answer in two sentences here. In the user's language, give every entry of the list its own short line: its name in bold, what the user gets from it, and one sentence they can say. Put what fits this user best first. Mark what has to be switched on. Then name two things that would help this user now, judging from their earlier jobs, and ask which one to start with. Below your answer the page puts a button that opens the whole list with sentences to tap; mention that in a few words.""")
     k=setup.load()
     if about=="widgets": return dict(widgets=[row(w) for w in widget.D["items"]],templates=[x["name"] for x in widget.sets()],own_templates=[m["name"] for m in widget.D["mine"]])
     if about in("crew","ai"):
         o=dict(crew=[dict(name=a["name"],good_at=a["job"],ai=a["ai"],thinking=a["effort"],**(dict(remembers=[m["text"] for m in a["memory"]]) if about=="crew" and a.get("memory") else {})) for a in board.crew()],your_ai=ai.lead(),your_thinking=k.get("lead_effort") or "",by_difficulty=ai.levels()); b=ai.brief(); w=b.get("window")
         try: o["ais"]=[x["id"]+"|"+m for x in ai.have.get("list") or board.ais() for m in x["models"][:25]][:80]
         except Exception: o["ais"]=[]
+        if len(ai.seats())>1: o["chatgpt_accounts"]=[dict(number=ai.number(x),plan=x.get("plan"),in_use=x["id"]==ai.used_now(),left={w["name"]:f"{max(0,round(100-w['used']))}%" for w in x["windows"]}) for x in ai.seats()]
         if w: o["limit"]=f"{b['name']}: {max(0,round(100-w['used']))}% left"
         return o
     if about=="flow":
@@ -111,7 +124,7 @@ def see(about):
     if about=="board": return dict(paused=board.B["paused"],at_once=board.B["slots"],cards=[dict(title=c["title"],state=c["state"]) for c in board.B["cards"] if not c.get("plan")][-40:])
     if about=="settings": s=able.view(); return dict(language=k.get("lang"),languages=setup.langs(),lead_name=setup.card()["name"],kinds={i:c["job"] for i,c in setup.cards().items()},kind=k.get("card") or "general",hearing=media.ears()["have"],abilities={**{a:bool(s["able"].get(b)) for a,b in ABLE.items()},**{a:post.on(b if b=="ai" else "on") for a,b in NET.items()}},long_conversations=k.get("compact") or setup.CAPS[1],sizes=list(setup.CAPS),pause_new_tasks=P.S["paused"],version=better.VERSION,new_version=better.D["new"] or "none known")
     if about=="schedule": return dict(now=time.strftime("%Y-%m-%d %H:%M"),schedule=[times.row(j) for j in times.D],phone_messages=ring.D["on"])
-    if about=="accounts": return dict(connected=links.brief(),names=[n for _,n in accounts()])
+    if about=="accounts": return dict(connected=links.brief(),balance=purse.brief(),names=[n for _,n in accounts()])
     if about=="skills": return dict(skills=[dict(name=x["name"],title=x["title"],on=x["on"],**({} if x["kind"]=="in" else dict(added=True))) for x in able.view()["skills"]])
     if about=="improve": v=better.view(); return dict(automatic=v["auto"],suggestions=[dict(id=i["id"],kind=i["kind"],what=i["label"],why=i.get("why","")) for i in v["ideas"]],in_use=[dict(id=i["id"],what=i["label"]) for i in v["used"]][:15],kept_charts=[c["title"] for c in v["charts"]],right_the_first_time=v["rate"])
     if about=="memories": v=move.view(); return dict(used=v["on"],habits=[dict(id=x["id"],text=txt(x.get("text"),160)) for x in v["habits"]][:40],projects=[dict(id=x["id"],name=x["name"]) for x in v["projects"]])
@@ -257,6 +270,7 @@ def one(do,d,cs):
         ok(board.act("/board/agent",dict(id=a["id"],name=d.get("new_name") or a["name"],job=d.get("good_at") or a["job"],ai=v)))
         if "thinking" in d: ok(ai.act("/ai/member",dict(id=member(d.get("new_name") or a["name"])["id"],effort=d["thinking"] or "")))
         return ""
+    if do=="balance_from": ok(purse.teach(d)); return ""
     if do=="member_remove": ok(board.act("/board/agent/delete",dict(id=member(d.get("name"))["id"]))); return ""
     if do in("member_note","member_forget"):
         a=member(d.get("name"))
@@ -275,6 +289,7 @@ def one(do,d,cs):
         p=need(chart(),"This conversation has no flow chart. Make one with plan_work."); num=lambda k:[step(n,cs)["id"] for n in(d[k] if isinstance(d[k],list) else [d[k]]) if n]
         if do=="flow_start": ok(plan.act("/plan/go",dict(id=p["id"])))
         elif do=="flow_stop": ok(plan.act("/plan/stop",dict(id=p["id"])))
+        elif do=="flow_skip": ok(plan.act("/plan/skip",dict(id=p["id"])))
         elif do=="flow_rename": ok(plan.act("/plan/name",dict(id=p["id"],title=d.get("title"))))
         elif do=="flow_delete": ok(plan.act("/plan/delete",dict(id=p["id"])))
         elif do=="flow_keep": ok(better.act("/better/keep",dict(plan=p["id"])))
@@ -303,6 +318,10 @@ def one(do,d,cs):
         if "ai" in d: ok(ai.act("/ai/level",dict(id=d.get("difficulty"),ai=d["ai"] or "")))
         if "thinking" in d: ok(ai.act("/ai/level",dict(id=d.get("difficulty"),effort=d["thinking"] or "")))
         return ""
+    if do=="account_use":
+        s=need(next((x for x in ai.seats() if str(ai.number(x))==str(d.get("number")).strip()),None),"number: one of chatgpt_accounts in desk_look about ai")
+        need(s["id"]!=ai.used_now() or ai.seats()[0]["id"]!=s["id"],"This account is already the one in use.")
+        return wait(P.tr("ai_t"),"/ai/seat",do="first",seat=s["id"])
     if do=="ai_refresh": ok(ai.act("/ai/refresh",{})); return ""
     if do=="ai_remove": return wait(P.tr("ai_t"),"/ai/remove",id=company(d))
     if do=="account_remove": i=account(d)[0]; return wait(P.tr("li_t"),"/links/drop",id=i)
