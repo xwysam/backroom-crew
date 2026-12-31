@@ -1,5 +1,11 @@
 # What is new
 
+## 0.8.2 (2026-12-31)
+
+- **On the phone, a flow chart no longer covers the chat.** While it waits for you it is one line above the message box, with a button to start it. Tap the line for the whole chart. Once started, it leaves the chat and stays on the chart page, which now has every button of the chart.
+- **Fixed:** in the phone chat, the lead's opening words could not be read (light on white).
+- **Fixed:** an error in the page on computers without a graphics card.
+
 ## 0.8.1 (2026-12-31)
 
 - **Fixed:** on the phone, the words at the top could not be read when something waited for your decision (yellow on yellow).

@@ -46,7 +46,7 @@ async function quota_(){if(!glancing()||document.hidden)return;try{const d=await
 async function light(){
  if(G3||booting)return;booting=true;let T;try{T=await import('/three.js')}catch(e){booting=false;return}
  const N=innerWidth<900?7000:12000,add={transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending};let R;
- try{R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:true})}catch(e){console.info('stage: no graphics card for it, the plain look is used');plain();q('#stg').hidden=true;booting=false;return}
+ try{const y=document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true});if(!y)throw 0;y.getExtension('WEBGL_lose_context')?.loseContext();R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:true})}catch(e){console.info('stage: no graphics card for it, the plain look is used');plain();q('#stg').hidden=true;booting=false;return}
  R.setClearColor(0x061519);const sc=new T.Scene,cam=new T.PerspectiveCamera(42,1,.1,80),core=new T.Group;sc.add(core);cam.position.z=8;
  const U={t:{value:Math.random()*90},a:{value:0},b:{value:0},m:{value:1},v:{value:.2},x:{value:0},px:{value:1},w:{value:0}};
  const shape=`uniform float t,m,v,x,px,w;uniform int a,b;const float P=6.2831853;
