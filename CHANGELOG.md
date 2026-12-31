@@ -1,5 +1,10 @@
 # What is new
 
+## 0.8.1 (2026-12-31)
+
+- **Fixed:** on the phone, the words at the top could not be read when something waited for your decision (yellow on yellow).
+- **Fixed:** the example in the empty message box was cut off on small screens.
+
 ## 0.8.0 (2026-12-31)
 
 - **A living stage.** The lead is a shape of light in the middle, the crew stands around it, and whoever works lights up. It can be switched off under "Living stage".

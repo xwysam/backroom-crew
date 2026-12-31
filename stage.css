@@ -71,3 +71,6 @@
 @media(prefers-reduced-motion:reduce){#beads i{animation:none!important}.stage *{transition:none!important}}
 @media(min-width:901px){.stage.desk.wed #side,.stage.desk:has(.wz-left>.w) #side{width:244px!important;overflow-y:auto;background:#0c2028fa}.stage.desk:is(.wed,:has(.wz-left>.w)) #col{padding-left:252px!important}.stage.desk.wed #side :is(#chats,#ais span),.stage.desk:has(.wz-left>.w) #side :is(#chats,#ais span){visibility:visible!important}.stage.desk:has(.wz-left>.w) #side button{color:inherit!important}.stage.desk:has(.wz-left>.w) #side #new{color:#2b2200!important}}
 @media(min-width:901px){.stage.desk #side .wz-left:has(>.w){flex:none;max-height:none}.stage.desk:has(.wz-left>.w) #side #chats{flex:0 1 auto;min-height:0}}
+/* phone home: the head stays dark, whatever state it is in; the yellow is for the words and the card below */
+.glance:not(.zoom) #band[data-s],html.glance:not(.zoom) #band[data-s] .wrap{background:none!important;box-shadow:none!important;color:var(--ink)!important}.glance:not(.zoom) #band[data-s] #menu{background:#ffffff14!important;color:var(--ink)!important}.glance:not(.zoom) #band[data-s] #hero .t span{color:#c3d9db!important}
+#t::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

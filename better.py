@@ -1,7 +1,7 @@
 """Getting better: the desk keeps a short record of every finished chart, finds out what went wrong again and again, and suggests at most three improvements. Nothing changes until the user says yes, and everything can be taken back. It never changes the program itself."""
 import json, re, secrets, threading, time, traceback, urllib.error, urllib.request
 import able, board, chats, gateway, plan, proof, setup
-VERSION="0.8.0"; UP=dict(state="",done=0,why="",version=""); REPO="xwysam/backroom-crew"; P=None; F=gateway.HOME/"better.json"; L=threading.RLock()
+VERSION="0.8.1"; UP=dict(state="",done=0,why="",version=""); REPO="xwysam/backroom-crew"; P=None; F=gateway.HOME/"better.json"; L=threading.RLock()
 D=dict(jobs=[],ideas=[],used=[],no=[],lead=[],charts=[],faults=[],auto=True,looked=0,asked=0,new=""); now=dict(state="",why="")
 KINDS=("note","skill","find","chart"); WEEK=7*86400
 LOOK="""You help a small AI crew on somebody's computer to get better at the jobs it really gets. You read the record of its latest jobs: what was sent back and why, what the user asked to be changed, and what went well. Look for causes that will come back, not for one-time bad luck, and for waste: a kind of step that takes far more tokens than its result is worth, because a rule, a better cut or a skill is missing. Suggest at most three improvements, the most useful first. An empty list is a good answer and often the right one: every suggestion needs a fault that really happened, something the user had to correct, or the same waste or the same kind of job in at least two jobs. Never suggest general advice such as being careful or brief. Do not repeat what the crew already knows or what the user has refused. Do not use tools. Answer with one JSON object and nothing else:
