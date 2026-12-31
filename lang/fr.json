@@ -403,6 +403,7 @@
  "p_you": "Vous l’avez accepté",
  "p_what": "À faire",
  "p_res": "Résultat",
+ "p_pick": "Écris ton choix ou ta réponse",
  "p_note": "Ce qui doit changer (facultatif)",
  "h_plan": "{0} : {1} étapes sur {2} terminées",
  "p_back": "Renvoyé",

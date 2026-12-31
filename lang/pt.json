@@ -403,6 +403,7 @@
  "p_you": "Aceitou-o",
  "p_what": "O que fazer",
  "p_res": "Resultado",
+ "p_pick": "Escreva sua escolha ou resposta",
  "p_note": "O que deve mudar (opcional)",
  "h_plan": "{0}: {1} de {2} passos concluídos",
  "p_back": "Devolvido",

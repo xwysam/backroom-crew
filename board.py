@@ -31,6 +31,7 @@ def load(desk):
     except (OSError,ValueError): pass
     if not B["agents"]: B["agents"]=[dict(id="a"+secrets.token_hex(3),card=k) for k in("research","writer","files")]
     for c in B["cards"]:
+        if c["state"]=="ask" and (c.get("ask") or {}).get("gate"): continue   # a question to the user is still open after a restart
         if c["state"] in("run","ask","check"): c.update(state="bad",checked="none" if c["state"]=="check" else "",ask=None,now=P.tr("b_closed"),end=time.time())   # not repeated by itself: some steps may already be done
     P.plan.load()
     save()
@@ -122,7 +123,7 @@ def work(c,a):
     try:
         for d in(card(i) for i in c["after"]):
             if d and d.get("result") and (not c.get("again") or d.get("part")==c["id"]): c["_in"]=c.get("_in","")+f"\n\nResult of the earlier card \"{d['title']}\":\n{d['result'][:3000]}"+("\nFiles: "+", ".join(d["files"]) if d.get("files") else "")
-        ask=P.plan.brief(c)+(c.pop("again",None) or c["body"])+c.pop("_in","")
+        ask=P.plan.brief(c)+(c.pop("again",None) or c["body"])+(f"\n\nBefore this step the user was asked: {c['gate']}\nThe user's answer, which decides: {c['reply'] or '(no answer: choose what is sensible and say what you chose)'}" if c.get("gate") and "reply" in c else "")+c.pop("_in","")
         b=dict(input=ask,session_id=c["sids"][-1],instructions=RULES.format(name=a["name"],job=a["job"]).strip()+memory(a)+P.setup.FILES+P.setup.SKILLS+P.setup.paints()+P.setup.without()+P.today()+P.T["_reply"]+(" [tool domains: "+", ".join(c["tools"])+"]" if c.get("tools") is not None else ""))
         use=ai_for(a,c); c["model"]=(use or P.ai.lead()).split("|",1)[-1]
         c["effort"]=P.ai.effort(c.get("level"),use,a["effort"])
@@ -187,6 +188,8 @@ def step():
             a=next((a for a in crew() if a["id"]==c["who"]),None)
             if c["who"] and not a: c["who"]=""; continue
             if unsure(c) and not waits(c): kept+=1
+            if c.get("gate") and "reply" not in c and not waits(c):   # the user says first what is wanted; nobody works and nothing is used meanwhile
+                c.update(state="ask",ask=dict(what=c["gate"],why="",gate=True),now=c["gate"]); note(c,c["gate"]); show(); P.ring.send("ask",c["title"]); continue
             if unsure(c) or waits(c) or any(x and x["who"]==a["id"] for x in on): continue
             live[c["id"]]={}; c.update(state="run",start=time.time(),end=0,steps=0,now=P.tr("n_start")); show(); threading.Thread(target=work,args=(c,a),daemon=True).start()
 def loop():
@@ -202,7 +205,7 @@ def make(t,made,lead_):
     """One new card. made: the cards of the same list, for the numbers in "after"."""
     body=str(t.get("details") or "").strip()[:8000]; title=one(t.get("title"),90) or chats.title(body,60); af=t.get("after") if isinstance(t.get("after"),list) else [t["after"]] if t.get("after") else []
     af=[made[i-1]["id"] for i in dict.fromkeys(i for i in af if isinstance(i,int)) if 0<i<=len(made)] if lead_ else [i for i in af if card(i)]
-    i=secrets.token_hex(5); return dict(id=i,title=P.clean(title),task=body,check=str(t.get("goal") or t.get("check") or "").strip()[:1500],fix=[],tries=0,checked="",seen="",back="",max=P.plan.TRIES,writes=[],body=(title+"\n\n"+body if t.get("title") and body else body or title),who=find(t.get("who")),why="",level=t["difficulty"] if t.get("difficulty") in LEVELS else "",after=af,by="lead" if lead_ else "you",state="todo",t=time.time(),start=0,end=0,steps=0,now="",ask=None,log=[],files=[],result="",total=0,sids=["card_"+i],tools=[x for x in t["tools"] if x in("web","commands","pictures")] if isinstance(t.get("tools"),list) else None)
+    i=secrets.token_hex(5); return dict(id=i,title=P.clean(title),task=body,check=str(t.get("goal") or t.get("check") or "").strip()[:1500],fix=[],tries=0,checked="",seen="",back="",max=P.plan.TRIES,gate=str(t.get("ask_user") or "").strip()[:600],writes=[],body=(title+"\n\n"+body if t.get("title") and body else body or title),who=find(t.get("who")),why="",level=t["difficulty"] if t.get("difficulty") in LEVELS else "",after=af,by="lead" if lead_ else "you",state="todo",t=time.time(),start=0,end=0,steps=0,now="",ask=None,log=[],files=[],result="",total=0,sids=["card_"+i],tools=[x for x in t["tools"] if x in("web","commands","pictures")] if isinstance(t.get("tools"),list) else None)
 def add(d):
     ts=d.get("tasks") if isinstance(d.get("tasks"),list) else [dict(details=d.get("text"),goal=d.get("goal"),who=d.get("who"),after=d.get("after"))]; lead_=d.get("by")=="lead"; made=[]
     ts=[t for t in ts[:10] if isinstance(t,dict)]
@@ -272,6 +275,11 @@ def act(p,d):
     c=card(d.get("id")); me=live.get(d.get("id"))
     if not c: return P.tr("x_b_gone")
     if p=="/board/answer":
+        if c["state"]=="ask" and (c.get("ask") or {}).get("gate"):
+            t=str(d.get("text") or "").strip()[:4000]
+            if not P.plan.may(c): return P.tr("x_ref")
+            with L: c.update(state="todo",ask=None,now="",reply=t); note(c,P.tr("you_said")+P.clean(t or "-")); show()
+            return ""
         if c["state"]!="ask" or not me or not me.get("ask"): return P.tr("x_done")
         yes=d.get("yes") is True; pid,gen=me["ask"]; me["no"]=not yes; b={"choice":"once" if yes else "deny"}
         if pid: b["request_id"]=pid

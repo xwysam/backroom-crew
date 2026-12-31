@@ -403,6 +403,7 @@
  "p_you": "You accepted it",
  "p_what": "What to do",
  "p_res": "Result",
+ "p_pick": "Write your choice or answer",
  "p_note": "What should change (optional)",
  "h_plan": "{0}: {1} of {2} steps done",
  "p_back": "Sent back",

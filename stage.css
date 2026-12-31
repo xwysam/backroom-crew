@@ -1,7 +1,7 @@
 /* the living stage (stage.js): everything here only holds while html has the class "stage" */
 #sky,#beads{display:none}
 .stage #sky{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:0;touch-action:none}.stage body{background:#061519}
-.stage :is(#side,#col){z-index:1}.stage.desk #col{background:none}
+.stage :is(#side,#col){z-index:1}@media(max-width:900px){.stage #side{z-index:4;overflow-y:auto}.stage #side #chats{flex:none;max-height:190px}}.stage.desk #col{background:none}
 .stage #cab{display:none}
 /* the bead ring */
 .stage #beads{display:block;position:fixed;inset:0;z-index:1;pointer-events:none}.stage #beads[hidden],.stage.fcon #beads,.stage.bursting #beads{display:none}

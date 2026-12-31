@@ -403,6 +403,7 @@
  "p_you": "Du hast es übernommen",
  "p_what": "Aufgabe",
  "p_res": "Ergebnis",
+ "p_pick": "Schreib deine Wahl oder Antwort",
  "p_note": "Was sich ändern soll (freiwillig)",
  "h_plan": "{0}: {1} von {2} Schritten fertig",
  "p_back": "Zurückgeschickt",

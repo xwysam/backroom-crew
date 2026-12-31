@@ -1,5 +1,12 @@
 # What is new
 
+## 0.8.3 (2026-12-31)
+
+- **Fixed:** on the phone, the menu lay under the cards of the home page and could not be read or used. The list of chats in it is also taller now.
+- **A flow chart can stop and ask you.** The lead can mark a step "Ask me first": the work waits there, shows you the question, and goes on with your answer. It still waits after a restart.
+- **Flow charts get a short name of their own** for their tab, instead of the first words of a long title.
+- Each step of a chart shows who does it.
+
 ## 0.8.2 (2026-12-31)
 
 - **On the phone, a flow chart no longer covers the chat.** While it waits for you it is one line above the message box, with a button to start it. Tap the line for the whole chart. Once started, it leaves the chat and stays on the chart page, which now has every button of the chart.
